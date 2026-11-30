@@ -9,7 +9,7 @@ A lending library for friends, started from my own bookshelves (188 titles, 200 
 - Invite-only: any member can create an invitation link (one person, 14 days) and send it however they like. The friend picks their own email and password on a Join page, and the database refuses any new account without a valid invitation.
 - Several libraries in one catalogue: each copy belongs to a librarian, a "Libraries" page lists every shelf, and titles owned by several friends share one card ("2 libraries, 1 copy on the shelf").
 - Shelf descriptions on the Libraries page: each shelf's top 3 genres, worked out from its books, plus two lines its librarian writes: the shelf's personality, and usual pick-up times and place (shown to their library pass holders and anyone whose request they've approved).
-- Trust between friends, with library passes: a librarian OKs each request from someone without their pass, on a request card with the person's note, who invited them, which librarians have given them a pass, and how their past loans went. Pass holders reserve without asking and see that librarian's Restricted Section. A librarian can offer a pass in the week after a book comes back, or answer someone who asks for one; they can also take a pass back (it can't be asked for again), or stop lending to someone.
+- Trust between friends, with library passes: a librarian OKs each request from someone without their pass, on a request card with the person's note, who invited them, which librarians have given them a pass, and how their past loans went. Pass holders reserve without asking and see that librarian's Restricted Section. A librarian can offer a pass in the week after a book comes back, or answer someone who asks for one; give one by name to someone who has borrowed from them or asked to, joined with their invitation, or has a shelf; take a pass back (it can't be asked for again); or block someone (listed on their Account page, where they can unblock them).
 - The full catalogue, searchable by title, author or series and filterable by library, genre, award and language.
 - Live availability per book ("1 of 2 on the shelf", "All copies out, 2 in the queue"), without revealing who has borrowed what.
 - A Restricted Section per librarian: titles only their pass holders see, which need the librarian's approval each time, with a reason such as a fragile copy.
@@ -18,7 +18,7 @@ A lending library for friends, started from my own bookshelves (188 titles, 200 
 - A "Borrowing lists" page with what a member has borrowed, reserved and marked as interested, from every library.
 - Reviews with replies in each book's pop-up, spoiler warnings, and a "Borrowed from the library" badge for reviewers who read the library's copy.
 - For each librarian, on their own shelf: requests to approve or decline, who has each copy and when it's due, the queue, who's interested, and their Restricted Section.
-- A lending desk per librarian (Overdue / Reserved / Lent out / Available / Borrowers), with one-click lending of reserved books, lending without a reservation, returns, and stopping or restarting lending to someone.
+- A lending desk per librarian, one scrolling page in the order a book moves through lending (Overdue, Lent out, Reserved, Available, Library pass holders), with one-click lending of reserved books, "Find a book to lend" for lending without a reservation, returns, and the librarian's pass holders.
 - Add book: librarians search by title, author or ISBN, or scan the barcode with their phone camera. A title that's already in the catalogue gets their copy; a new one comes from Open Library with its cover, and its prizes are filled in automatically from Wikidata. A checkbox puts the book straight into the librarian's Restricted Section. Librarians can also remove copies; past loans are kept. Add book is on the Libraries page and in "Your shelf" on the Account page.
 
 - A privacy notice and house rules: new members accept the rules on the Join page, current members once at their next visit, and the database records which version each person accepted. Members can delete their own account; past loans, reviews and replies stay without a name ("Former member").
@@ -48,7 +48,7 @@ supabase/          SQL run in Supabase, in order (checklist in supabase/README.m
                    book import, availability, reservations and covers, lending, descriptions,
                    reviews, several libraries, adding books, invitations, shelf descriptions, clean-up,
                    genres, privacy and accounts, library passes, loan messages, push notifications,
-                   book club meet-ups, Restricted Section on Add book
+                   book club meet-ups, Restricted Section on Add book, pass holders and blocking
   tests/           database tests: rebuild the database from those files and check its rules
   functions/       the Supabase Edge Function that sends push notifications
 public/sw.js       the service worker: shows push notifications

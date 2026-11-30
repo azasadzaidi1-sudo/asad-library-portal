@@ -89,15 +89,29 @@ export function noteLabel(name, firstTime) {
   return firstTime ? `Remind ${name} how you know each other` : `Anything ${name} should know?`
 }
 
-// The Borrowers tab line under each person's name.
-//   borrower: { status: 'pass' | 'taken_back' | 'borrower' | 'stopped', since, hasBook, loans }
-export function borrowerLine({ status, since, hasBook, loans = 0 }, formatDate) {
-  if (status === 'stopped') return 'You stopped lending to them.'
+// The line under each person's name: pass holders on the lending desk,
+// blocked people on the Account page.
+//   borrower: { status: 'pass' | 'stopped', since, hasBook }
+export function borrowerLine({ status, since, hasBook }, formatDate) {
   const book = hasBook ? ' Has one of your books.' : ''
-  if (status === 'pass') return `Library pass${since ? ` since ${formatDate(since)}` : ''}.${book}`
-  if (status === 'taken_back') {
-    return `You took back their library pass${since ? ` on ${formatDate(since)}` : ''}.${book}`
-  }
-  const times = loans === 1 ? 'once' : `${loans} times`
-  return `Borrowed from you ${times}, no library pass.${book}`
+  if (status === 'stopped') return `Blocked${since ? ` on ${formatDate(since)}` : ''}.${book}`
+  return `Library pass${since ? ` since ${formatDate(since)}` : ''}.${book}`
 }
+
+// How someone in the "Give a library pass" search is connected to you, so
+// two people with the same name can be told apart.
+//   candidate: { status, loans, invitedByMe, hasShelf } (findPassCandidates)
+export function candidateLine({ status, loans = 0, invitedByMe, hasShelf }) {
+  const parts = []
+  if (status === 'taken_back') parts.push('You took back their pass')
+  if (status === 'pending') parts.push('Asked for your pass')
+  if (status === 'declined') parts.push('Asked for your pass before')
+  if (loans > 0) parts.push(`Borrowed from you ${loans === 1 ? 'once' : `${loans} times`}`)
+  if (invitedByMe) parts.push('Joined with your invitation')
+  if (hasShelf) parts.push('Has a shelf')
+  if (parts.length === 0) parts.push('Asked to borrow from you')
+  return `${parts.join(' · ')}.`
+}
+
+// The button for someone in that search.
+export const giveLabel = (status) => (status === 'taken_back' ? 'Give the pass again' : 'Give a library pass')

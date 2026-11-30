@@ -1,15 +1,18 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { deleteMyAccount, loadDeletionBlockers } from '../lib/account'
+import { formatDate } from '../lib/catalogue'
 import { DELETE_WORD, deleteWordMatches, deletionBlockedReason, longDate } from '../lib/legal'
+import { loadMyBorrowers, unblockBorrower } from '../lib/library'
+import { borrowerLine } from '../lib/passes'
 import Field from './Field'
 import InviteFriend from './InviteFriend'
 import MeetupAdmin from './MeetupAdmin'
 import Notifications from './Notifications'
 
-// Your account: your details, your shelf (with Add a book), the book club
-// meet-up (Asad only), inviting a friend, notifications on this device, the
-// house rules and privacy notice, and deleting the account. Reached by
-// tapping your name at the top.
+// Your account: your details, your shelf (with Add a book), the people
+// you've blocked (librarians), the book club meet-up (Asad only), inviting a
+// friend, notifications on this device, the house rules and privacy notice,
+// and deleting the account. Reached by tapping your name at the top.
 //   shelfLine: "38 books on your shelf." (see ownShelfLine), null without a
 //              shelf, undefined while the library is still loading
 export default function Account({ member, email, isLibrarian, shelfLine }) {
@@ -36,6 +39,8 @@ export default function Account({ member, email, isLibrarian, shelfLine }) {
       </section>
 
       <YourShelf line={shelfLine} />
+
+      <BlockedBorrowers isLibrarian={isLibrarian} />
 
       {member.is_admin && <MeetupAdmin />}
 
@@ -71,6 +76,78 @@ function YourShelf({ line }) {
         </p>
       )}
       <a className="button" href="#add-book">{noShelf ? 'Add your first book' : 'Add a book'}</a>
+    </section>
+  )
+}
+
+// People you've blocked from the lending desk or a request card, with
+// Unblock. Kept off the desk (Asad): it's for day-to-day lending. Shown to
+// librarians, and to anyone who still has someone blocked after their shelf
+// emptied.
+function BlockedBorrowers({ isLibrarian }) {
+  const [blocked, setBlocked] = useState(null)
+  const [error, setError] = useState('')
+  const [busyId, setBusyId] = useState(null)
+
+  const load = useCallback(async () => {
+    try {
+      setBlocked((await loadMyBorrowers()).filter((b) => b.status === 'stopped'))
+    } catch (e) {
+      setError(`Couldn't load the people you've blocked: ${e.message}`)
+    }
+  }, [])
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  async function unblock(id) {
+    setBusyId(id)
+    setError('')
+    try {
+      await unblockBorrower(id)
+      await load()
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  if (!isLibrarian && !blocked?.length && !error) return null
+
+  return (
+    <section className="shelf" aria-labelledby="blocked-title">
+      <h2 id="blocked-title" className="shelf-title">Blocked borrowers</h2>
+      {blocked && blocked.length === 0 && <p className="account-text">You haven't blocked anyone.</p>}
+      {blocked && blocked.length > 0 && (
+        <>
+          <p className="shelf-note">
+            They can't ask to borrow from you; your shelf's card tells them "Not lending at the moment". Unblocked,
+            they can ask again, one request at a time.
+          </p>
+          <ul className="borrower-list">
+            {blocked.map((b) => {
+              const name = b.name || 'A member (no name yet)'
+              return (
+                <li key={b.id} className="borrower">
+                  <div>
+                    <p className="borrower-name">{name}</p>
+                    <p className="borrower-meta">{borrowerLine(b, formatDate)}</p>
+                  </div>
+                  <div className="borrower-actions">
+                    <button type="button" className="button button-quiet" disabled={busyId === b.id}
+                      onClick={() => unblock(b.id)}>
+                      Unblock
+                    </button>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        </>
+      )}
+      {error && <p className="form-error" role="alert">{error}</p>}
     </section>
   )
 }

@@ -1,47 +1,46 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { filterBooks, formatDate, ordinal } from '../lib/catalogue'
-import { buildDesk, daysBetween, localDate } from '../lib/desk'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { formatDate, ordinal } from '../lib/catalogue'
+import { buildDesk, daysBetween, findToLend, localDate, SEARCH_LIMIT } from '../lib/desk'
 import {
+  blockBorrower,
   cancelReservation,
   extendLoan,
+  findPassCandidates,
   givePass,
-  lendAgain,
   lendCopy,
   loadDesk,
   returnLoan,
-  stopLending,
   takeBackPass,
 } from '../lib/library'
-import { borrowerLine } from '../lib/passes'
+import { borrowerLine, candidateLine, giveLabel } from '../lib/passes'
 import ApprovalBox from './ApprovalBox'
+import BlockButton from './BlockButton'
 import ConfirmButton from './ConfirmButton'
 import Cover from './Cover'
 import LendControls, { copyName } from './LendControls'
 import MessagesLink from './MessagesLink'
 import ReturnButton from './ReturnButton'
 
-const TABS = [
-  { key: 'overdue', label: 'Overdue' },
-  { key: 'reserved', label: 'Reserved' },
-  { key: 'lentOut', label: 'Lent out' },
-  { key: 'available', label: 'Available' },
-  { key: 'borrowers', label: 'Borrowers' },
-]
-
-// The librarian's page: every copy on their own shelf that's overdue,
-// reserved, lent out or free, plus the people they lend to.
+// The librarian's page: one scrolling page, like Borrowing lists, with the
+// sections in the order a book moves through lending (Asad's "funnel"):
+// Overdue, Lent out, Reserved, Available, then the library pass holders.
+// Requests waiting for an answer sit above them all (ApprovalBox).
+// Blocked people are on the Account page, not here.
 export default function LendingDesk({ library, onOpenBook }) {
   const [data, setData] = useState(null)
-  const [error, setError] = useState('')
+  const [loadError, setLoadError] = useState('')
+  // An action that failed, shown in the section it was started from:
+  // { where: 'overdue' | 'lentOut' | 'reserved' | 'available' | 'passes', message }
+  const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
-  const [tab, setTab] = useState(null)
   const [query, setQuery] = useState('')
 
   const reload = useCallback(async () => {
     try {
       setData(await loadDesk(library.memberId))
+      setLoadError('')
     } catch (e) {
-      setError(e.message)
+      setLoadError(e.message)
     }
   }, [library.memberId])
 
@@ -54,184 +53,256 @@ export default function LendingDesk({ library, onOpenBook }) {
     [data, library.books],
   )
 
-  if (error && !data) return <p className="status-page" role="alert">The lending desk couldn't load: {error}</p>
+  if (loadError && !data) return <p className="status-page" role="alert">The lending desk couldn't load: {loadError}</p>
   if (!desk) return <p className="status-page">Opening the ledger…</p>
 
-  // Open on the first group that needs attention.
-  const current = tab ?? (TABS.slice(0, 3).find((t) => desk[t.key].length > 0)?.key || 'available')
-
-  async function run(action) {
+  // Runs an action, then refreshes the desk. Returns whether it worked.
+  async function run(where, action) {
     setBusy(true)
-    setError('')
+    setError(null)
     try {
       await action()
       await Promise.all([reload(), library.refresh()])
+      return true
     } catch (e) {
-      setError(e.message)
+      setError({ where, message: e.message })
+      return false
     } finally {
       setBusy(false)
     }
   }
 
+  const errorIn = (where) =>
+    error?.where === where && <p className="form-error" role="alert">{error.message}</p>
+
   const today = localDate()
-  const availableShown = query
-    ? desk.available.filter((e) => filterBooks([e.book], { query }).length > 0)
-    : desk.available
+  const passHolders = desk.borrowers.filter((b) => b.status === 'pass')
+  const found = findToLend(desk.available, query)
+
+  const loanRows = (where, entries) =>
+    entries.map(({ loan, copy, book, daysLate }) => (
+      <DeskRow key={loan.id} book={book} onOpenBook={onOpenBook}>
+        <p>{copyName(copy)}</p>
+        <p>With {library.personName(loan.member_id)} since {formatDate(loan.lent_on)}</p>
+        <p className={daysLate > 0 ? 'overdue' : undefined}>
+          Due {formatDate(loan.due_on)}
+          {daysLate > 0 && `, ${daysLate} ${daysLate === 1 ? 'day' : 'days'} overdue`}
+        </p>
+        <div className="row-buttons">
+          <ReturnButton busy={busy} onReturn={() => run(where, () => returnLoan(loan.id))} />
+          <MessagesLink thread={library.threadFor({ loanId: loan.id })} />
+          <ConfirmButton label="Extend by 2 weeks" busy={busy} className="link-button"
+            question={`Move the due date to ${formatDate(addDays(loan.due_on, 14))}?`}
+            confirmLabel="Extend" onConfirm={() => run(where, () => extendLoan(loan.id))} />
+        </div>
+      </DeskRow>
+    ))
 
   return (
     <div className="desk">
       <h1 className="page-title">Lending desk</h1>
       <ApprovalBox library={{ ...library, refresh: async () => { await Promise.all([reload(), library.refresh()]) } }}
         onOpenBook={onOpenBook} />
+      {loadError && <p className="form-error desk-error" role="alert">The lending desk couldn't refresh: {loadError}</p>}
 
-      <div className="tabs" role="tablist" aria-label="Groups">
-        {TABS.map((t) => (
-          <button key={t.key} type="button" role="tab" id={`tab-${t.key}`}
-            aria-selected={current === t.key} aria-controls={`panel-${t.key}`}
-            className={`tab${t.key === 'overdue' && desk.overdue.length ? ' tab-alert' : ''}`}
-            onClick={() => {
-              setTab(t.key)
-              setError('')
-            }}>
-            {t.label} <span className="tab-count">{desk[t.key].length}</span>
-          </button>
-        ))}
-      </div>
+      <DeskSection id="overdue" title="Overdue" count={desk.overdue.length} alert>
+        {desk.overdue.length === 0 && <p className="shelf-empty">Nothing is overdue.</p>}
+        {loanRows('overdue', desk.overdue)}
+        {errorIn('overdue')}
+      </DeskSection>
 
-      {error && <p className="form-error desk-error" role="alert">{error}</p>}
-
-      <section className="desk-panel" role="tabpanel" id={`panel-${current}`} aria-labelledby={`tab-${current}`}>
-        {(current === 'overdue' || current === 'lentOut') && (
-          desk[current].length === 0 ? (
-            <p className="shelf-empty">
-              {current === 'overdue' ? 'Nothing is overdue.' : 'No books are lent out right now.'}
-            </p>
-          ) : (
-            desk[current].map(({ loan, copy, book, daysLate }) => (
-              <DeskRow key={loan.id} book={book} onOpenBook={onOpenBook}>
-                <p>{copyName(copy)}</p>
-                <p>With {library.personName(loan.member_id)} since {formatDate(loan.lent_on)}</p>
-                <p className={daysLate > 0 ? 'overdue' : undefined}>
-                  Due {formatDate(loan.due_on)}
-                  {daysLate > 0 && `, ${daysLate} ${daysLate === 1 ? 'day' : 'days'} overdue`}
-                </p>
-                <div className="row-buttons">
-                  <ReturnButton busy={busy} onReturn={() => run(() => returnLoan(loan.id))} />
-                  <MessagesLink thread={library.threadFor({ loanId: loan.id })} />
-                  <ConfirmButton label="Extend by 2 weeks" busy={busy} className="link-button"
-                    question={`Move the due date to ${formatDate(addDays(loan.due_on, 14))}?`}
-                    confirmLabel="Extend" onConfirm={() => run(() => extendLoan(loan.id))} />
-                </div>
-              </DeskRow>
-            ))
-          )
+      <DeskSection id="lent-out" title="Lent out" count={desk.lentOut.length}>
+        {desk.lentOut.length === 0 && (
+          <p className="shelf-empty">{desk.overdue.length ? 'No other books are lent out.' : 'No books are lent out right now.'}</p>
         )}
+        {loanRows('lentOut', desk.lentOut)}
+        {errorIn('lentOut')}
+      </DeskSection>
 
-        {current === 'reserved' && (
-          desk.reserved.length === 0 ? (
-            <p className="shelf-empty">No one has reserved a book.</p>
-          ) : (
-            desk.reserved.map(({ reservation, book, place, state, onShelf }) => {
-              const waited = daysBetween(localDate(new Date(reservation.created_at)), today)
-              return (
-                <DeskRow key={reservation.id} book={book} onOpenBook={onOpenBook}>
-                  <p>
-                    {library.personName(reservation.member_id)}, {ordinal(place)} in the queue since{' '}
-                    {formatDate(reservation.created_at)}
-                    {waited > 0 && ` (${waited} ${waited === 1 ? 'day' : 'days'})`}
-                  </p>
-                  {state === 'ready' && (
-                    <>
-                      <p className="status-available">A copy is on the shelf for them.</p>
-                      <LendControls copies={onShelf} member={{ id: reservation.member_id, name: library.people.get(reservation.member_id) }}
-                        busy={busy}
-                        onLend={(copyId, memberId) => run(() => lendCopy(copyId, memberId, reservation.id))} />
-                    </>
-                  )}
-                  {state === 'approval' && (
-                    <p>Waiting for your approval: see the top of this page.</p>
-                  )}
-                  {state === 'waiting' && <p className="shelf-empty">Waiting: every copy is out or promised to someone earlier.</p>}
-                  <MessagesLink thread={library.threadFor({ reservationId: reservation.id })} />
-                  {state !== 'approval' && (
-                    <button type="button" className="link-button desk-cancel" disabled={busy}
-                      onClick={() => run(() => cancelReservation(reservation.id))}>
-                      Cancel this reservation
-                    </button>
-                  )}
-                </DeskRow>
-              )
-            })
-          )
-        )}
-
-        {current === 'borrowers' && (
-          desk.borrowers.length === 0 ? (
-            <p className="shelf-empty">No one borrows from your shelf yet.</p>
-          ) : (
-            <>
-              <p className="shelf-note">
-                Library pass holders reserve from you without asking. Everyone else asks each time.
+      <DeskSection id="reserved" title="Reserved" count={desk.reserved.length}>
+        {desk.reserved.length === 0 && <p className="shelf-empty">No one has reserved a book.</p>}
+        {desk.reserved.map(({ reservation, book, place, state, onShelf }) => {
+          const waited = daysBetween(localDate(new Date(reservation.created_at)), today)
+          return (
+            <DeskRow key={reservation.id} book={book} onOpenBook={onOpenBook}>
+              <p>
+                {library.personName(reservation.member_id)}, {ordinal(place)} in the queue since{' '}
+                {formatDate(reservation.created_at)}
+                {waited > 0 && ` (${waited} ${waited === 1 ? 'day' : 'days'})`}
               </p>
-              <ul className="borrower-list">
-                {desk.borrowers.map((b) => {
-                  const name = b.name || 'A new member (no name yet)'
-                  return (
-                    <li key={b.id} className="borrower">
-                      <div>
-                        <p className="borrower-name">{name}</p>
-                        <p className="borrower-meta">{borrowerLine(b, formatDate)}</p>
-                      </div>
-                      <div className="borrower-actions">
-                        {b.status === 'stopped' && (
-                          <button type="button" className="button button-quiet" disabled={busy}
-                            onClick={() => run(() => lendAgain(b.id))}>
-                            Lend again
-                          </button>
-                        )}
-                        {(b.status === 'borrower' || b.status === 'taken_back') && (
-                          <button type="button" className="button button-quiet" disabled={busy}
-                            onClick={() => run(() => givePass(b.id))}>
-                            {b.status === 'taken_back' ? 'Give the pass again' : 'Give a library pass'}
-                          </button>
-                        )}
-                        {b.status === 'pass' && (
-                          <ConfirmButton label="Take back pass" busy={busy} className="link-button"
-                            question={`Take back ${name}'s library pass? ${name} sees that it was taken back and can't ask for it again. From now on each request needs your OK, and your Restricted Section is hidden from them. You can give the pass again here later.`}
-                            confirmLabel="Take back pass" onConfirm={() => run(() => takeBackPass(b.id))} />
-                        )}
-                        {b.status !== 'stopped' && (
-                          <ConfirmButton label="Stop lending" busy={busy} className="link-button"
-                            question={`Stop lending to ${name}? Their reservation here is cancelled and they can't ask again; a book they have comes back as normal.`}
-                            confirmLabel="Stop lending" onConfirm={() => run(() => stopLending(b.id))} />
-                        )}
-                      </div>
-                    </li>
-                  )
-                })}
-              </ul>
-            </>
+              {state === 'ready' && (
+                <>
+                  <p className="status-available">A copy is on the shelf for them.</p>
+                  <LendControls copies={onShelf} member={{ id: reservation.member_id, name: library.people.get(reservation.member_id) }}
+                    busy={busy}
+                    onLend={(copyId, memberId) => run('reserved', () => lendCopy(copyId, memberId, reservation.id))} />
+                </>
+              )}
+              {state === 'approval' && (
+                <p>Waiting for your approval: see the top of this page.</p>
+              )}
+              {state === 'waiting' && <p className="shelf-empty">Waiting: every copy is out or promised to someone earlier.</p>}
+              <MessagesLink thread={library.threadFor({ reservationId: reservation.id })} />
+              {state !== 'approval' && (
+                <button type="button" className="link-button desk-cancel" disabled={busy}
+                  onClick={() => run('reserved', () => cancelReservation(reservation.id))}>
+                  Cancel this reservation
+                </button>
+              )}
+            </DeskRow>
           )
-        )}
+        })}
+        {errorIn('reserved')}
+      </DeskSection>
 
-        {current === 'available' && (
-          <>
-            <label className="desk-search">
-              Find a book to lend
-              <input type="search" placeholder="Title, author or series" value={query}
-                onChange={(e) => setQuery(e.target.value)} />
-            </label>
-            {availableShown.length === 0 && <p className="shelf-empty">No free copies match.</p>}
-            {availableShown.map(({ book, onShelf, unclaimed, total }) => (
-              <DeskRow key={book.id} book={book} onOpenBook={onOpenBook}>
-                <p>{total === 1 ? 'On the shelf' : `${unclaimed} of ${total} free`}</p>
-                <LendControls copies={onShelf.slice(0, Math.max(unclaimed, 1))} members={data.members} busy={busy}
-                  onLend={(copyId, memberId) => run(() => lendCopy(copyId, memberId))} />
-              </DeskRow>
-            ))}
-          </>
+      <DeskSection id="available" title="Available" count={desk.available.length}>
+        {desk.available.length === 0 ? (
+          <p className="shelf-empty">No copies are free right now.</p>
+        ) : (
+          <label className="desk-search">
+            Find a book to lend
+            <input type="search" placeholder="Title, author or series" value={query}
+              onChange={(e) => setQuery(e.target.value)} />
+          </label>
         )}
-      </section>
+        {query.trim() && found.total === 0 && desk.available.length > 0 && (
+          <p className="shelf-empty">No free copies match.</p>
+        )}
+        {found.shown.map(({ book, onShelf, unclaimed, total }) => (
+          <DeskRow key={book.id} book={book} onOpenBook={onOpenBook}>
+            <p>{total === 1 ? 'On the shelf' : `${unclaimed} of ${total} free`}</p>
+            <LendControls copies={onShelf.slice(0, Math.max(unclaimed, 1))} members={data.members} busy={busy}
+              onLend={(copyId, memberId) => run('available', () => lendCopy(copyId, memberId))} />
+          </DeskRow>
+        ))}
+        {found.total > found.shown.length && (
+          <p className="shelf-note">
+            Showing {found.shown.length} of {found.total} matches. Keep typing to narrow it down.
+          </p>
+        )}
+        {errorIn('available')}
+      </DeskSection>
+
+      <DeskSection id="passes" title="Library pass holders" count={passHolders.length}>
+        <p className="shelf-note">
+          They reserve from you without asking (Restricted books still need your OK) and see your Restricted
+          Section. Everyone else asks each time.
+        </p>
+        {passHolders.length === 0 ? (
+          <p className="shelf-empty">No one has your library pass yet.</p>
+        ) : (
+          <ul className="borrower-list">
+            {passHolders.map((b) => {
+              const name = b.name || 'A new member (no name yet)'
+              return (
+                <li key={b.id} className="borrower">
+                  <div>
+                    <p className="borrower-name">{name}</p>
+                    <p className="borrower-meta">{borrowerLine(b, formatDate)}</p>
+                  </div>
+                  <div className="borrower-actions">
+                    <ConfirmButton label="Take back pass" busy={busy} className="link-button"
+                      question={`Take back ${name}'s library pass? ${name} sees that it was taken back and can't ask for it again. From now on each request needs your OK, and your Restricted Section is hidden from them. You can give the pass again with the search below.`}
+                      confirmLabel="Take back pass" onConfirm={() => run('passes', () => takeBackPass(b.id))} />
+                    <BlockButton name={name} busy={busy} onBlock={() => run('passes', () => blockBorrower(b.id))} />
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+        <GivePass busy={busy} onGive={(id) => run('passes', () => givePass(id))} />
+        {errorIn('passes')}
+      </DeskSection>
+    </div>
+  )
+}
+
+// One section of the desk: a heading with its count (in red when
+// something is overdue), then its rows.
+function DeskSection({ id, title, count, alert = false, children }) {
+  return (
+    <section className="shelf desk-section" aria-labelledby={`desk-${id}-title`}>
+      <h2 id={`desk-${id}-title`} className="shelf-title">
+        {title} <span className={`count${alert && count > 0 ? ' count-alert' : ''}`}>{count}</span>
+      </h2>
+      {children}
+    </section>
+  )
+}
+
+// Give someone a pass by name. Finds people who've borrowed from you or
+// asked to, people you invited, and anyone with a shelf (pass_candidates()
+// in supabase/20_pass_holders_and_blocking.sql); not everyone on the app,
+// for privacy.
+function GivePass({ busy, onGive }) {
+  const [query, setQuery] = useState('')
+  const [results, setResults] = useState(null) // null until a search comes back
+  const [error, setError] = useState('')
+  const latest = useRef(0)
+
+  useEffect(() => {
+    const typed = query.trim()
+    const ticket = ++latest.current
+    if (!typed) {
+      setResults(null)
+      setError('')
+      return undefined
+    }
+    // Wait for a pause in typing, and ignore answers to older searches.
+    const timer = setTimeout(async () => {
+      try {
+        const found = await findPassCandidates(typed)
+        if (ticket === latest.current) {
+          setResults(found)
+          setError('')
+        }
+      } catch (e) {
+        if (ticket === latest.current) setError(`The search didn't work: ${e.message}`)
+      }
+    }, 250)
+    return () => clearTimeout(timer)
+  }, [query])
+
+  const shown = results?.slice(0, SEARCH_LIMIT) ?? []
+
+  return (
+    <div className="give-pass">
+      <label className="desk-search">
+        Give a library pass
+        <input type="search" placeholder="Name" value={query} autoComplete="off"
+          onChange={(e) => setQuery(e.target.value)} />
+      </label>
+      <p className="shelf-note">
+        Finds people who've borrowed from you or asked to, people you invited, and anyone with a shelf.
+      </p>
+      {results && results.length === 0 && <p className="shelf-empty">No one by that name.</p>}
+      {shown.length > 0 && (
+        <ul className="borrower-list">
+          {shown.map((c) => (
+            <li key={c.id} className="borrower">
+              <div>
+                <p className="borrower-name">{c.name}</p>
+                <p className="borrower-meta">{candidateLine(c)}</p>
+              </div>
+              <div className="borrower-actions">
+                <ConfirmButton label={giveLabel(c.status)} busy={busy} className="button button-quiet"
+                  question={`Give ${c.name} your library pass? They'll reserve from you without asking and see your Restricted Section.`}
+                  confirmLabel="Give the pass"
+                  onConfirm={async () => {
+                    if (await onGive(c.id)) setQuery('')
+                  }} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {results && results.length > shown.length && (
+        <p className="shelf-note">
+          Showing {shown.length} of {results.length} people. Keep typing to narrow it down.
+        </p>
+      )}
+      {error && <p className="form-error" role="alert">{error}</p>}
     </div>
   )
 }
@@ -249,11 +320,11 @@ function DeskRow({ book, onOpenBook, children }) {
     <article className="book-row desk-row">
       <Cover book={book} className="row-cover" />
       <div className="book-row-text">
-        <h2 className="row-title">
+        <h3 className="row-title">
           <button type="button" className="link-button" aria-haspopup="dialog" onClick={() => onOpenBook(book.id)}>
             {book.title}
           </button>
-        </h2>
+        </h3>
         <p className="card-author">{book.author}</p>
         <div className="row-detail">{children}</div>
       </div>
