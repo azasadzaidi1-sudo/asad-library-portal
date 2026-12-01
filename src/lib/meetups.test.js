@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import {
   berlinToIso,
+  cameLine,
   comingLine,
   guestLine,
   isoToBerlinInputs,
   mapsLink,
+  matchPeople,
   meetupFormError,
   meetupWhen,
+  metAtLine,
   nudgeLine,
   splitAdminMeetups,
 } from './meetups'
@@ -53,10 +56,10 @@ describe('what members and Asad see', () => {
 
   it('asks librarians only about a book that is not on their shelf yet', () => {
     expect(nudgeLine(true)).toBe(
-      "Presented a book that isn't on your shelf yet? Add it for the possibility to share with others.",
+      "Presented a book that isn't on your shelf yet? Add it so you can share it with others.",
     )
     expect(nudgeLine(false)).toBe(
-      'Presented a book at the meet-up? Add it to your shelf for the possibility to share with others.',
+      'Presented a book at the meet-up? Add it to your shelf so you can share it with others.',
     )
   })
 
@@ -84,12 +87,42 @@ describe('the form', () => {
 })
 
 describe("Asad's list", () => {
-  it('separates the one still to come from the earlier ones', () => {
-    const now = new Date('2026-11-24T21:00:00Z')
-    const next = { id: 3, starts_at: '2026-12-11T18:00:00Z' }
-    const tonight = { id: 2, starts_at: '2026-11-24T18:00:00Z' }
-    const last = { id: 1, starts_at: '2026-11-10T18:00:00Z' }
-    expect(splitAdminMeetups([next, tonight, last], now)).toEqual({ upcoming: next, earlier: [tonight, last] })
-    expect(splitAdminMeetups([tonight, last], now)).toEqual({ upcoming: null, earlier: [tonight, last] })
+  const now = new Date('2026-11-24T21:00:00Z')
+  const next = { id: 3, starts_at: '2026-12-11T18:00:00Z', names: [] }
+  const tonight = { id: 2, starts_at: '2026-11-24T18:00:00Z', names: ['Noor'] }
+  const last = { id: 1, starts_at: '2026-11-10T18:00:00Z', names: null }   // names already deleted
+
+  it('separates the one still to come, the one to record who came, and the earlier ones', () => {
+    expect(splitAdminMeetups([next, tonight, last], now)).toEqual({ upcoming: next, open: tonight, earlier: [tonight, last] })
+    expect(splitAdminMeetups([next, last], now)).toEqual({ upcoming: next, open: null, earlier: [last] })
+  })
+
+  it('opens "Who came?" on the meet-up day, before it starts', () => {
+    const morning = new Date('2026-12-11T09:00:00Z')
+    expect(splitAdminMeetups([next, last], morning)).toEqual({ upcoming: next, open: next, earlier: [last] })
+  })
+
+  it('says how many came', () => {
+    expect(cameLine({ attendance_taken: true, came: 6, guests: 2 })).toBe('6 came, plus 2 guests not on the app.')
+    expect(cameLine({ attendance_taken: true, came: 1, guests: 1 })).toBe('1 came, plus 1 guest not on the app.')
+    expect(cameLine({ attendance_taken: true, came: 5, guests: 0 })).toBe('5 came.')
+    expect(cameLine({ attendance_taken: false })).toBe("Who came wasn't recorded.")
+  })
+
+  it('finds someone who came without counting themselves in', () => {
+    const people = [
+      { member_id: 'a', name: 'Sam' },
+      { member_id: 'b', name: 'Samira' },
+      { member_id: 'c', name: 'Noor' },
+    ]
+    expect(matchPeople(people, 'sam', new Set(['b'])).map((p) => p.name)).toEqual(['Sam'])
+    expect(matchPeople(people, '  ', new Set())).toEqual([])
+  })
+})
+
+describe('the request card', () => {
+  it('says when the two met at a meet-up', () => {
+    expect(metAtLine('2026-12-11T18:00:00Z')).toBe('Also at the book club meet-up on 11 Dec')
+    expect(metAtLine(null)).toBe('')
   })
 })

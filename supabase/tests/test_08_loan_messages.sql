@@ -95,7 +95,7 @@ update public.reservations set status = 'cancelled' where id = :tom_res;
 select tests.ok((select stage from public.my_threads() where thread_id = :t2) = 'closed',
   'Tom cancels: his conversation is read-only straight away');
 select tests.fails(format('select public.send_message(%s, %L)', :t2, 'hi'), 'read-only', 'no more messages in it');
-select tests.ok((select delete_after - read_only_from from public.message_threads where id = :t2) = interval '1 month',
+select tests.ok((select read_only_from + interval '1 month' = delete_after from public.message_threads where id = :t2),
   'it''s deleted a month later');
 
 -- After the return: one more week

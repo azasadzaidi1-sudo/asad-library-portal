@@ -25,7 +25,7 @@ A lending library for friends, started from my own bookshelves (188 titles, 200 
 
 - Push notifications, turned on per device in your account: new messages (the first unread one), requests and library passes, books due back in a week, and for librarians, the question after a return. They never show what a message says.
 
-- Book club meet-ups: Asad posts the next one from his account, and a card at the top of the Catalogue shows when and where, with "Count me in". Members see how many are coming; only Asad sees who. Everyone brings the book they can't put down, and for a week afterwards those who came are nudged to add it to their shelf (librarians: if it isn't there yet) so it can be shared. Names are deleted a week after each meet-up; the total stays.
+- Book club meet-ups: Asad posts the next one from his account, and a card at the top of the Catalogue shows when and where, with "Count me in". Members see how many are coming; only Asad sees who. Everyone brings the book they can't put down. Asad records who came, and for a week afterwards those who came are nudged to add their book to their shelf (librarians: if it isn't there yet) and can browse the shelves of the others who came; their request cards to each other say they were both there. Names are deleted a week after each meet-up; the numbers (said they'd come, came, guests) stay.
 
 **Planned:** changing and resetting passwords.
 
@@ -48,7 +48,8 @@ supabase/          SQL run in Supabase, in order (checklist in supabase/README.m
                    book import, availability, reservations and covers, lending, descriptions,
                    reviews, several libraries, adding books, invitations, shelf descriptions, clean-up,
                    genres, privacy and accounts, library passes, loan messages, push notifications,
-                   book club meet-ups, Restricted Section on Add book, pass holders and blocking
+                   book club meet-ups, Restricted Section on Add book, pass holders and blocking,
+                   who came to a meet-up
   tests/           database tests: rebuild the database from those files and check its rules
   functions/       the Supabase Edge Function that sends push notifications
 public/sw.js       the service worker: shows push notifications

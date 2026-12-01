@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import {
   NOTE_MAX,
   PLACE_MAX,
+  cameLine,
   cancelMeetup,
   editMeetup,
   guestLine,
@@ -16,11 +17,13 @@ import {
 } from '../lib/meetups'
 import ConfirmButton from './ConfirmButton'
 import Field from './Field'
+import MeetupAttendance from './MeetupAttendance'
 
 const EMPTY = { date: '', time: '19:00', place: '', note: '' }
 
 // On the Account page, for Asad only: post the next book club meet-up, edit
-// or cancel it, see who's coming, and how many came to earlier ones.
+// or cancel it, see who's coming, record who came (from the meet-up day),
+// and the numbers for earlier ones.
 export default function MeetupAdmin() {
   const [rows, setRows] = useState(null)
   const [editing, setEditing] = useState(false)
@@ -34,7 +37,10 @@ export default function MeetupAdmin() {
     reload()
   }, [reload])
 
-  const { upcoming, earlier } = splitAdminMeetups(rows ?? [])
+  const { upcoming, open, earlier } = splitAdminMeetups(rows ?? [])
+  // On the meet-up day before it starts, "Who came?" follows its details;
+  // once it has started, it comes first.
+  const attendance = open && <MeetupAttendance key={open.id} meetup={open} onSaved={reload} />
   const showForm = rows && (!upcoming || editing)
 
   async function run(action, message) {
@@ -80,6 +86,8 @@ export default function MeetupAdmin() {
 
       {!rows && !error && <p className="shelf-note">Loading meet-ups…</p>}
 
+      {open && open !== upcoming && attendance}
+
       {upcoming && !editing && (
         <div className="meetup-admin-next">
           <p className="meetup-when">{meetupWhen(upcoming.starts_at)}</p>
@@ -104,6 +112,8 @@ export default function MeetupAdmin() {
           </div>
         </div>
       )}
+
+      {open && open === upcoming && !editing && attendance}
 
       {showForm && (
         <form onSubmit={submit} className="form meetup-form" noValidate>
@@ -153,12 +163,12 @@ export default function MeetupAdmin() {
             {earlier.map((m) => (
               <li key={m.id}>
                 <span>
-                  {meetupShortDate(m.starts_at)}, {m.place}: {guestLine(m.coming, m.names)}
+                  {meetupShortDate(m.starts_at)}, {m.place}: {guestLine(m.coming, m.names).replace(/\.$/, '')}. {cameLine(m)}
                 </span>
               </li>
             ))}
           </ul>
-          <p className="field-hint">Names go a week after each meet-up; the number stays.</p>
+          <p className="field-hint">Names go a week after each meet-up; the numbers stay.</p>
         </div>
       )}
     </section>

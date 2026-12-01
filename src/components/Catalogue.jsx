@@ -30,7 +30,11 @@ export default function Catalogue({ library, filters, setFilters, onOpenBook }) 
   return (
     <>
       <h1 className="visually-hidden">Catalogue</h1>
-      <MeetupCard isLibrarian={library.isLibrarian} />
+      <MeetupCard isLibrarian={library.isLibrarian}
+        onBrowseShelf={(ownerId) => {
+          setFilters({ ...NO_FILTERS, library: ownerId })
+          document.querySelector('.finder')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        }} />
       {library.isLibrarian && <ApprovalBox library={library} onOpenBook={onOpenBook} />}
 
       <form className={`finder${showFilters ? ' finder-open' : ''}`} role="search"
