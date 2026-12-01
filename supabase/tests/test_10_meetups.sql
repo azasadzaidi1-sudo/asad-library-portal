@@ -1,5 +1,5 @@
 -- Book club meet-ups (18): only Asad posts, members see a count and say
--- they're coming, notifications, the week after, and deleting names.
+-- they're coming, notifications, and deleting names.
 \ir people.sql
 
 -- 19:00 in Berlin, so many days from today, as the app would send it.
@@ -89,27 +89,17 @@ select tests.ok((select count(*) from public.notifications
                  where member_id in (:'NOOR', :'SAM') and title = 'Book club meet-up tomorrow') = 2,
   'the morning before, each person coming gets one reminder, however often the job runs');
 
--- The week after
+-- The week after (what follows a meet-up is tested in test_13, since 21
+-- bases it on who came)
 update public.meetups set starts_at = tests.at_day(-2) where id = :m1;
 set role authenticated;
 call tests.sign_in(:'NOOR');
-select tests.ok((select meetup_id is null and nudge_meetup_id = :m1 from public.meetup_card()),
-  'after the meet-up the card goes, and Noor is asked to shelve the book she presented');
+select tests.ok((select meetup_id is null and after_meetup_id is null from public.meetup_card()),
+  'after the meet-up the card goes; nothing follows until Asad records who came');
 select tests.fails(format('select public.count_me_in(%s)', :m1), 'is over', 'nobody counts themselves in afterwards');
-call tests.sign_in(:'MIRA');
-select tests.ok((select nudge_meetup_id is null from public.meetup_card()), 'Mira didn''t say she''d come: no nudge');
 call tests.sign_in(:'ASAD');
 select tests.fails(format('select public.edit_meetup(%s, now() + interval ''5 days'', ''x'', null)', :m1),
   'already started', 'a past meet-up can''t be changed');
-call tests.sign_in(:'NOOR');
-select public.hide_meetup_nudge(:m1) \g /dev/null
-select tests.ok((select nudge_meetup_id is null from public.meetup_card()), 'Noor closes the nudge');
-reset role;
-insert into public.copies (book_id, owner_id) values (3, :'SAM');
-set role authenticated;
-call tests.sign_in(:'SAM');
-select tests.ok((select nudge_meetup_id is null from public.meetup_card()),
-  'Sam added a book since the meet-up, so the nudge goes by itself');
 
 -- The next one, posted on a meet-up evening
 call tests.sign_in(:'ASAD');

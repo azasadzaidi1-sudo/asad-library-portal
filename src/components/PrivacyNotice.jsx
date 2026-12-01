@@ -98,6 +98,16 @@ export default function PrivacyNotice({ contact, linkTo }) {
               <td>Art. 6(1)(b)</td>
             </tr>
             <tr>
+              <td>Whether you came to a book club meet-up, as Asad records it</td>
+              <td>
+                For a week after the meet-up, the others who came see your shelf, if you have one, so they can find a
+                book that was presented; and if you ask to borrow from one of them, or for their library pass, their
+                request card says you were both there. Deleted a week after the meet-up; only the number who came is
+                kept.
+              </td>
+              <td>Art. 6(1)(f): helping people who met through books to borrow from each other</td>
+            </tr>
+            <tr>
               <td>Interested list, reviews and replies</td>
               <td>Features you choose to use</td>
               <td>Art. 6(1)(b)</td>
@@ -146,7 +156,9 @@ export default function PrivacyNotice({ contact, linkTo }) {
           <strong>Loan messages</strong> are seen only by the borrower and the librarian of that loan (see below).
         </li>
         <li>
-          <strong>Book club meet-ups:</strong> other members see how many are coming, never who. Asad sees who.
+          <strong>Book club meet-ups:</strong> other members see how many are coming, never who. Asad sees who, and
+          records who came. For a week afterwards, those who came see the shelves of the others who came (not the
+          names of anyone without a shelf), and their request cards to each other say they were both there.
         </li>
         <li>
           <strong>The person who invited you</strong> sees that you joined, for 14 days.
@@ -221,8 +233,8 @@ export default function PrivacyNotice({ contact, linkTo }) {
       <p>
         As long as your account exists, except loan messages and book club meet-ups, which are deleted as explained
         above. You can delete your account on your {linkTo('account', 'Account page')} once you have no books out.
-        Deleting it removes your sign-in, name, city, notes, Interested list, invitations, library passes and the
-        meet-ups you've counted yourself in for.
+        Deleting it removes your sign-in, name, city, notes, Interested list, invitations, library passes, the
+        meet-ups you've counted yourself in for and the ones you came to.
         Records of past loans stay, and so do your reviews and replies, shown under "Former member" instead of your
         name. That keeps librarians' records of their books correct and book discussions whole. To take your reviews
         with you, delete them before closing your account.

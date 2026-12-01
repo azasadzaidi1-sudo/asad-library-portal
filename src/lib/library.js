@@ -126,7 +126,7 @@ export async function loadPeople() {
 //   passQuestions  books back in the last week from someone without a pass:
 //                  "Give Sara a library pass?"
 export async function loadApprovalRequests(ownerId) {
-  const [cards, passes, questions, pending] = await Promise.all([
+  const [cards, passes, questions, pending, met] = await Promise.all([
     supabase.rpc('request_cards'),
     supabase.rpc('pass_requests'),
     supabase.rpc('pass_questions'),
@@ -136,12 +136,17 @@ export async function loadApprovalRequests(ownerId) {
       .eq('owner_id', ownerId)
       .eq('status', 'pending_approval')
       .order('created_at'),
+    supabase.rpc('met_at_meetup'),
   ])
-  const requests = unwrap(cards)
+  // "Also at the book club meet-up on 11 Dec", for people who came to one
+  // the librarian came to too (see 21_meetup_attendance.sql).
+  const metAt = new Map(unwrap(met).map((m) => [m.borrower_id, m.met_at]))
+  const withMeetup = (rows) => rows.map((r) => ({ ...r, met_at: metAt.get(r.borrower_id) ?? null }))
+  const requests = withMeetup(unwrap(cards))
   const asCards = new Set(requests.map((r) => r.reservation_id))
   return {
     requests,
-    passRequests: unwrap(passes),
+    passRequests: withMeetup(unwrap(passes)),
     restricted: unwrap(pending).filter((r) => !asCards.has(r.id)),
     passQuestions: unwrap(questions),
   }

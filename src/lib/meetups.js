@@ -72,13 +72,32 @@ export function mapsLink(place) {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`
 }
 
-// After a meet-up, to those who said they'd come. The app can't know which
-// book someone presented, so a librarian is asked only about one that isn't
-// on their shelf yet.
+// After a meet-up, to those who came. The app can't know which book someone
+// presented, so a librarian is asked only about one that isn't on their
+// shelf yet.
 export function nudgeLine(isLibrarian) {
   return isLibrarian
-    ? "Presented a book that isn't on your shelf yet? Add it for the possibility to share with others."
-    : 'Presented a book at the meet-up? Add it to your shelf for the possibility to share with others.'
+    ? "Presented a book that isn't on your shelf yet? Add it so you can share it with others."
+    : 'Presented a book at the meet-up? Add it to your shelf so you can share it with others.'
+}
+
+export const SHELVES_LEAD = 'Liked a book someone presented? Browse their shelves:'
+
+// "Friday 11 December", for the attendance list.
+export function meetupDay(value) {
+  return new Date(value).toLocaleDateString('en-GB', {
+    timeZone: MEETUP_ZONE, weekday: 'long', day: 'numeric', month: 'long',
+  })
+}
+
+// "11 Dec", for the line on a request card.
+export function meetupDayShort(value) {
+  return new Date(value).toLocaleDateString('en-GB', { timeZone: MEETUP_ZONE, day: 'numeric', month: 'short' })
+}
+
+// The request card line, when the person was at a meet-up the librarian came to too.
+export function metAtLine(metAt) {
+  return metAt ? `Also at the book club meet-up on ${meetupDayShort(metAt)}` : ''
 }
 
 // What members see next to the button: a number, never names.
@@ -107,11 +126,35 @@ export function meetupFormError({ date, time, place, note }, now = new Date()) {
   return ''
 }
 
-// From Asad's list (newest first): the one still to come, if any, and the earlier ones.
+// What Asad sees about who came, next to who said they'd come.
+export function cameLine(meetup) {
+  if (!meetup.attendance_taken) return "Who came wasn't recorded."
+  const guests = meetup.guests ? `, plus ${meetup.guests} ${meetup.guests === 1 ? 'guest' : 'guests'} not on the app` : ''
+  return `${meetup.came} came${guests}.`
+}
+
+// From Asad's list (newest first):
+//   upcoming  the one still to come, if any
+//   today     the one whose "Who came?" is open: its day has come and its
+//             names haven't been deleted yet (on the day itself, before it
+//             starts, it's also the upcoming one)
+//   earlier   the rest, apart from the upcoming one
 export function splitAdminMeetups(rows, now = new Date()) {
   const upcoming = rows.find((m) => new Date(m.starts_at) > now) ?? null
-  return { upcoming, earlier: rows.filter((m) => m !== upcoming) }
+  const today = isoToBerlinInputs(now).date
+  const open = rows.find((m) => isoToBerlinInputs(m.starts_at).date <= today && m.names !== null) ?? null
+  return { upcoming, open, earlier: rows.filter((m) => m !== upcoming) }
 }
+
+// "Add someone who came": up to six members whose name contains what Asad
+// typed, leaving out those already on the list.
+export function matchPeople(people, query, listedIds) {
+  const q = query.trim().toLowerCase()
+  if (!q) return []
+  return people.filter((p) => !listedIds.has(p.member_id) && p.name.toLowerCase().includes(q)).slice(0, 6)
+}
+
+export const GUESTS_MAX = 200
 
 function unwrap({ data, error }, friendly) {
   if (error) throw new Error(friendly ? friendly(error) : error.message)
@@ -120,7 +163,8 @@ function unwrap({ data, error }, friendly) {
 
 // Members
 
-// { meetup_id, starts_at, place, note, coming, i_am_coming, nudge_meetup_id }
+// { meetup_id, starts_at, place, note, coming, i_am_coming,
+//   after_meetup_id, after_add_book, after_shelves: [{ owner_id, name }] }
 export async function loadMeetupCard() {
   const rows = unwrap(await supabase.rpc('meetup_card'))
   return rows?.[0] ?? null
@@ -155,6 +199,23 @@ export async function editMeetup(id, { date, time, place, note }) {
   unwrap(
     await supabase.rpc('edit_meetup', { p_id: id, p_starts_at: berlinToIso(date, time), p_place: place, p_note: note }),
     (e) => `The changes weren't saved: ${e.message}`,
+  )
+}
+
+// [{ member_id, name, counted_in, came }] for "Who came?"
+export async function loadAttendance(id) {
+  return unwrap(await supabase.rpc('meetup_attendance', { p_id: id })) ?? []
+}
+
+// Every member's name, for "Add someone who came".
+export async function loadMeetupPeople() {
+  return unwrap(await supabase.rpc('meetup_people')) ?? []
+}
+
+export async function saveAttendance(id, memberIds, guests) {
+  return unwrap(
+    await supabase.rpc('save_attendance', { p_id: id, p_came: memberIds, p_guests: guests }),
+    (e) => `Who came wasn't saved: ${e.message}`,
   )
 }
 

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { borrowingRecord, formatDate, memberSince } from '../lib/catalogue'
 import { answerPassQuestion, blockBorrower, decidePass, decideRequest } from '../lib/library'
+import { metAtLine } from '../lib/meetups'
 import BlockButton from './BlockButton'
 
 // Librarians only: what's waiting for them at the top of the lending desk.
@@ -154,17 +155,20 @@ export default function ApprovalBox({ library, onOpenBook }) {
 function Facts({ person }) {
   const fromMe = person.loans_from_me ?? 0
   return (
-    <dl className="approval-facts">
-      <dt>Invited by</dt>
-      <dd>{person.invited_by_name ?? 'Not recorded'}</dd>
-      <dt>Has a library pass from</dt>
-      <dd>{person.passes_from?.length ? person.passes_from.join(', ') : 'No one yet'}</dd>
-      <dt>Member since</dt>
-      <dd>{memberSince(person.member_since)}</dd>
-      <dt>Borrowing record</dt>
-      <dd>{borrowingRecord(person)}</dd>
-      <dt>From your shelf</dt>
-      <dd>{fromMe === 0 ? 'Not yet' : fromMe === 1 ? 'Once' : `${fromMe} times`}</dd>
-    </dl>
+    <>
+      {person.met_at && <p className="approval-met">{metAtLine(person.met_at)}</p>}
+      <dl className="approval-facts">
+        <dt>Invited by</dt>
+        <dd>{person.invited_by_name ?? 'Not recorded'}</dd>
+        <dt>Has a library pass from</dt>
+        <dd>{person.passes_from?.length ? person.passes_from.join(', ') : 'No one yet'}</dd>
+        <dt>Member since</dt>
+        <dd>{memberSince(person.member_since)}</dd>
+        <dt>Borrowing record</dt>
+        <dd>{borrowingRecord(person)}</dd>
+        <dt>From your shelf</dt>
+        <dd>{fromMe === 0 ? 'Not yet' : fromMe === 1 ? 'Once' : `${fromMe} times`}</dd>
+      </dl>
+    </>
   )
 }
