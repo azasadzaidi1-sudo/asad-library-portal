@@ -449,3 +449,18 @@ The merges apply on every shelf, so a book a friend filed under an old name move
 **Why in the database.** `supabase/21_meetup_attendance.sql` keeps who came in its own table that nobody reads directly. The card's function returns only the shelves of the others who came, to someone who came; the request card line comes from a function that only answers about people with a request waiting for that librarian, so nobody can list who came by calling it. The morning job from 18 now deletes who came with the other names and keeps the counts. Tests check every step, including that someone who counted themselves in but didn't come sees nothing and isn't shown.
 
 *Considered:* building it on "Count me in" (Asad: too many last-minute cancellations); showing the attendees' shelves to all members (makes attendance public); a plain "Browse the shelves" link with no names (you want Mira's shelf, not all of them); a "Take attendance" link on the meet-up card and a reminder the morning after (Asad: not needed); and keeping "was at the same meet-up" beyond a week for request cards (keeps attendance longer than the names).
+
+
+## 39. Shorter cards on the lending desk and Borrowing lists
+
+**Context.** After the lending desk became one scrolling page (decision 37), each loan card showed the cover, title, author, copy number ("Copy 1"), who has it and since when, the due date and the buttons. With several books in Overdue, Lent out or Reserved, the page got long. The lines inside cards on both the desk and Borrowing lists also sat far apart.
+
+**Decision (Asad's choices).**
+- **Desk cards show only what the librarian acts on:** title, "With Lena since 20 Nov 2026", "Due 18 Dec 2026" and the buttons. The cover stays: it sits beside the text, so it costs no height and helps spot a book at a glance.
+- **No author on any desk card** (Overdue, Lent out, Reserved and the Available search results). It's the librarian's own shelf; they know who wrote their books.
+- **No copy number, ever.** Asad: few people own two copies of one title. Lending a copy still lets the librarian pick which one when there's more than one on the shelf.
+- **Tighter lines on both pages:** less space between lines and inside wrapped sentences, with buttons keeping a little more room above them so they don't crowd the text.
+
+**Result.** At a phone's width, three loan cards fit where two did before. Borrowing lists keeps its author line; only the spacing changes there.
+
+*Considered:* showing the copy number only when a librarian owns two copies of the title (Asad: not needed); dropping the cover too.
