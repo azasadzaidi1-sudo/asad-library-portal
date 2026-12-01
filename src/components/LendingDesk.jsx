@@ -17,7 +17,7 @@ import ApprovalBox from './ApprovalBox'
 import BlockButton from './BlockButton'
 import ConfirmButton from './ConfirmButton'
 import Cover from './Cover'
-import LendControls, { copyName } from './LendControls'
+import LendControls from './LendControls'
 import MessagesLink from './MessagesLink'
 import ReturnButton from './ReturnButton'
 
@@ -80,9 +80,8 @@ export default function LendingDesk({ library, onOpenBook }) {
   const found = findToLend(desk.available, query)
 
   const loanRows = (where, entries) =>
-    entries.map(({ loan, copy, book, daysLate }) => (
+    entries.map(({ loan, book, daysLate }) => (
       <DeskRow key={loan.id} book={book} onOpenBook={onOpenBook}>
-        <p>{copyName(copy)}</p>
         <p>With {library.personName(loan.member_id)} since {formatDate(loan.lent_on)}</p>
         <p className={daysLate > 0 ? 'overdue' : undefined}>
           Due {formatDate(loan.due_on)}
@@ -314,6 +313,9 @@ function addDays(isoDate, days) {
   return d
 }
 
+// A book on the lending desk: cover, title and what the librarian needs to act.
+// No author and no copy number (Asad, 1 Dec): it's their own shelf, and the
+// cards stay short when a section holds several books.
 function DeskRow({ book, onOpenBook, children }) {
   if (!book) return null
   return (
@@ -325,7 +327,6 @@ function DeskRow({ book, onOpenBook, children }) {
             {book.title}
           </button>
         </h3>
-        <p className="card-author">{book.author}</p>
         <div className="row-detail">{children}</div>
       </div>
     </article>

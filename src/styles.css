@@ -815,11 +815,20 @@ body:has(.book-dialog[open]) {
   text-decoration: underline;
 }
 
+/* Cards on Borrowing lists and the lending desk: the lines sit close
+   together (Asad, 1 Dec), and buttons keep a little more room above them. */
 .row-detail {
   display: grid;
   justify-items: start;
-  gap: 0.6rem;
-  margin-top: 0.6rem;
+  gap: 0.3rem;
+  margin-top: 0.4rem;
+  line-height: 1.35;
+}
+
+.row-detail > .button,
+.row-detail > .row-buttons,
+.row-detail > .lend {
+  margin-top: 0.3rem;
 }
 
 .declined-note {
@@ -900,7 +909,6 @@ label.checkbox input {
 .desk-row {
   max-width: 46rem;
 }
-
 .desk-error {
   margin-top: 1rem;
 }
