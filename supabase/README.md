@@ -25,6 +25,7 @@ Each file here changes the Supabase database once. They're numbered in the order
 | `17_push_notifications.sql` | Push notifications: devices, the queue, what causes a notification (messages, requests, passes, due dates, the question after a return), the every-minute sending job and the morning job. Then the setup below | #22 | Done |
 | `18_book_club_meetups.sql` | Book club meet-ups: one at a time, posted by the admin; "Count me in" (members see a count, the admin sees names); the announcement, the reminder the morning before, and deleting names a week after (morning job) | #24 | **Not yet: run, then merge #24** |
 | `19_restricted_when_adding.sql` | Add book's Restricted Section checkbox: `add_book()` and the new `add_copy()` save the copy and the restriction in one step | #25 | **Not yet: run, then merge #25 (after #24)** |
+| `20_pass_holders_and_blocking.sql` | Library pass holders and blocking: the "Give a library pass" search (people who've borrowed from you or asked to, people you invited, anyone with a shelf), `give_pass()` for the same people and not for someone blocked, the blocked list's dates | #26 | **Not yet: run, then merge #26 (after #25)** |
 
 When a pull request adds a new file, it gets the next number and a new row here.
 

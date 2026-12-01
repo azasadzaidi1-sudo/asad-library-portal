@@ -191,7 +191,7 @@ call tests.sign_in(:'TOM');
 select tests.ok((select ask_again_on from public.libraries() where owner_id = :'JONAS') is null,
   'it doesn''t stop Tom asking for one');
 
--- Stopping and restarting lending
+-- Blocking and unblocking ("stop lending" in the database)
 call tests.sign_in(:'TOM');
 select public.request_book(3, :'JONAS', null) \g /dev/null
 call tests.sign_in(:'JONAS');
@@ -204,18 +204,18 @@ select tests.fails(format('select public.request_book(3, %L, null)', :'JONAS'), 
 select tests.fails(format('select public.ask_for_pass(%L, null)', :'JONAS'), 'isn''t lending',
   'or ask for a pass');
 call tests.sign_in(:'JONAS');
-select tests.fails(format('select public.lend_copy(%s, %L)', :j3, :'TOM'), 'stopped lending', 'or be lent a book');
+select tests.fails(format('select public.lend_copy(%s, %L)', :j3, :'TOM'), 'blocked this member', 'or be lent a book');
 select public.lend_again(:'TOM') \g /dev/null
 select tests.ok((select status from public.my_borrowers() where borrower_id = :'TOM') = 'borrower',
   'Jonas can lend to Tom again; he''s back to asking each time');
-select tests.fails(format('select public.give_pass(%L)', :'SAM'), 'hasn''t borrowed',
-  'a pass is only for someone who knows the shelf');
+select tests.fails(format('select public.give_pass(%L)', :'SAM'), 'is for someone who has borrowed from you',
+  'a pass is only for someone who knows the shelf (Sam has no shelf and Jonas didn''t invite him)');
 
--- Giving a pass from the Borrowers tab
+-- Giving a pass from the lending desk
 select public.give_pass(:'LENA') \g /dev/null
 select tests.ok((select string_agg(name || ': ' || status, ', ' order by name) from public.my_borrowers())
                 = 'Lena: pass, Tom: borrower',
-  'Jonas''s Borrowers tab: Lena with a pass again, Tom without');
+  'Jonas''s borrowers: Lena with a pass again, Tom without');
 
 -- A shelf that's all Restricted
 call tests.sign_in(:'JONAS');

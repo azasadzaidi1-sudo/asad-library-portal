@@ -746,6 +746,8 @@ body:has(.book-dialog[open]) {
 
 .approval-actions {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 0.6rem;
 }
 
@@ -860,57 +862,39 @@ label.checkbox input {
   }
 }
 
-/* ---------- Lending round: desk, tabs, lend and return controls ---------- */
+/* ---------- Lending round: desk, lend and return controls ---------- */
 
-.tabs {
-  display: flex;
-  gap: 0.25rem;
-  margin-top: 1.25rem;
-  border-bottom: 1px solid var(--rule-strong);
+/* The lending desk: one scrolling page of sections, like Borrowing lists. */
+.desk-section {
+  display: grid;
+  gap: 0.9rem;
 }
 
-.tab {
-  flex: none;
-  border: 1px solid transparent;
-  border-bottom: 0;
-  border-radius: 3px 3px 0 0;
-  margin-bottom: -1px;
-  padding: 0.55rem 1rem 0.5rem;
-  background: none;
-  color: var(--ink-soft);
-  font: 1.0625rem/1.2 var(--text);
-  cursor: pointer;
+.desk-section > * {
+  margin: 0;
 }
 
-.tab[aria-selected='true'] {
-  background: var(--card);
-  border-color: var(--rule-strong);
-  color: var(--ink);
-  font-weight: 700;
+.desk-section > .book-row + .book-row {
+  margin-top: 0;
 }
 
-.tab-count {
+/* The count next to each section's heading: red when something is overdue. */
+.count {
   display: inline-block;
-  min-width: 1.5rem;
-  margin-left: 0.3rem;
-  padding: 0 0.4rem;
+  min-width: 1.6rem;
+  margin-left: 0.35rem;
+  padding: 0.05rem 0.45rem;
   border-radius: 999px;
   background: var(--rule);
   color: var(--ink);
-  font-size: 0.875rem;
-  font-weight: 700;
+  font: normal 700 0.875rem/1.4 var(--text);
   text-align: center;
+  vertical-align: middle;
 }
 
-.tab-alert .tab-count {
+.count-alert {
   background: var(--oxblood);
   color: var(--card);
-}
-
-.desk-panel {
-  display: grid;
-  gap: 0.9rem;
-  padding-top: 1.25rem;
 }
 
 .desk-row {
@@ -923,6 +907,16 @@ label.checkbox input {
 
 .desk-search {
   max-width: 28rem;
+}
+
+.give-pass {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 0.6rem;
+}
+
+.give-pass > * {
+  margin: 0;
 }
 
 .desk-cancel {
@@ -977,16 +971,6 @@ label.checkbox input {
 }
 
 @media (max-width: 34rem) {
-  /* On phones the four tabs may not fit: let them scroll sideways. */
-  .tabs {
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .tab {
-    padding-inline: 0.6rem;
-  }
-
   .lend label {
     min-width: 0;
     width: 100%;
@@ -1329,7 +1313,7 @@ label.checkbox input {
   color: var(--ink-soft);
 }
 
-/* The Borrowers tab on the lending desk */
+/* People lists: pass holders on the lending desk, blocked people on the Account page */
 .borrower-list {
   max-width: 40rem;
   margin: 0;

@@ -178,7 +178,8 @@ export async function decidePass(borrowerId, give) {
   unwrap(await supabase.rpc('decide_pass', { p_borrower_id: borrowerId, p_give: give }), notSaved)
 }
 
-// Give someone a pass at any time (from the Borrowers tab).
+// Give someone a pass at any time (from the search under "Library pass
+// holders" on the lending desk).
 export async function givePass(borrowerId) {
   unwrap(await supabase.rpc('give_pass', { p_borrower_id: borrowerId }), notSaved)
 }
@@ -195,17 +196,36 @@ export async function answerPassQuestion(loanId, give) {
   unwrap(await supabase.rpc('answer_pass_question', { p_loan_id: loanId, p_give: give }), notSaved)
 }
 
-export async function stopLending(borrowerId) {
+// Block someone (pass or not): their open reservation on your shelf is
+// cancelled and they can't ask again; a book they have comes back as
+// normal. In the database this is still "stop lending" (status 'stopped').
+export async function blockBorrower(borrowerId) {
   unwrap(await supabase.rpc('stop_lending', { p_borrower_id: borrowerId }), notSaved)
 }
 
-// After stopping: they can ask again, one request at a time.
-export async function lendAgain(borrowerId) {
+// Unblock, from the Account page: they can ask again, one request at a time.
+export async function unblockBorrower(borrowerId) {
   unwrap(await supabase.rpc('lend_again', { p_borrower_id: borrowerId }), notSaved)
 }
 
+// People the signed-in librarian can give a pass to, by name: anyone who
+// has borrowed from them or asked to, joined with their invitation, or has
+// a shelf. Leaves out pass holders and blocked people. See
+// pass_candidates() in supabase/20_pass_holders_and_blocking.sql.
+export async function findPassCandidates(query) {
+  const rows = unwrap(await supabase.rpc('pass_candidates', { p_query: query }))
+  return rows.map((row) => ({
+    id: row.member_id,
+    name: row.name,
+    status: row.status,
+    loans: row.loans_from_me,
+    invitedByMe: row.invited_by_me,
+    hasShelf: row.has_shelf,
+  }))
+}
+
 // The signed-in librarian's borrowers: pass holders, people who've
-// borrowed before without one, and anyone they've stopped lending to.
+// borrowed before without one, and anyone they've blocked.
 export async function loadMyBorrowers() {
   const rows = unwrap(await supabase.rpc('my_borrowers'))
   return rows.map((row) => ({
@@ -219,7 +239,7 @@ export async function loadMyBorrowers() {
 }
 
 // Who can be lent a book in person: pass holders and anyone who has
-// borrowed from you before (not people you've stopped lending to).
+// borrowed from you before (not people you've blocked).
 const canLendTo = (borrowers) => borrowers.filter((b) => b.status !== 'stopped')
 
 // For one title on the signed-in librarian's shelf: their copies with who

@@ -2,6 +2,12 @@
 // Nothing here is stored: every group is computed from copies, open loans
 // and open reservations, so it can never fall out of step with them.
 
+import { filterBooks } from './catalogue'
+
+// How many matches the desk's searches ("Find a book to lend", "Give a
+// library pass") show before asking for more letters.
+export const SEARCH_LIMIT = 5
+
 // Today's date in the visitor's own time zone, as YYYY-MM-DD.
 export function localDate(date = new Date()) {
   const pad = (n) => String(n).padStart(2, '0')
@@ -63,6 +69,15 @@ export function buildDesk({ books, copies, loans, reservations, today = localDat
   )
 
   return { overdue, reserved, lentOut, available }
+}
+
+// "Find a book to lend": the Available group lists nothing until the
+// librarian types, so a shelf of 100 free books doesn't make a long page.
+// Returns the first few matches and how many there are in all.
+export function findToLend(available, query, limit = SEARCH_LIMIT) {
+  if (!query.trim()) return { shown: [], total: 0 }
+  const matches = available.filter((entry) => filterBooks([entry.book], { query }).length > 0)
+  return { shown: matches.slice(0, limit), total: matches.length }
 }
 
 function groupBy(items, keyOf) {

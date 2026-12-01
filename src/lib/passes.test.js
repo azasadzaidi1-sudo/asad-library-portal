@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { bookCountLine, borrowerLine, noteLabel, passDeclineText, passStanding, passTakenBackText } from './passes'
+import {
+  bookCountLine,
+  borrowerLine,
+  candidateLine,
+  giveLabel,
+  noteLabel,
+  passDeclineText,
+  passStanding,
+  passTakenBackText,
+} from './passes'
 
 describe('bookCountLine', () => {
   it('counts books and copies like before', () => {
@@ -80,12 +89,30 @@ describe('noteLabel', () => {
 
 describe('borrowerLine', () => {
   const date = () => '3 Nov 2026'
-  it('describes pass holders, borrowers and stopped lending', () => {
+  it('describes pass holders and blocked people', () => {
     expect(borrowerLine({ status: 'pass', since: 'x', hasBook: true }, date))
       .toBe('Library pass since 3 Nov 2026. Has one of your books.')
-    expect(borrowerLine({ status: 'taken_back', since: 'x' }, date)).toBe('You took back their library pass on 3 Nov 2026.')
-    expect(borrowerLine({ status: 'borrower', loans: 1 }, date)).toBe('Borrowed from you once, no library pass.')
-    expect(borrowerLine({ status: 'borrower', loans: 3 }, date)).toBe('Borrowed from you 3 times, no library pass.')
-    expect(borrowerLine({ status: 'stopped' }, date)).toBe('You stopped lending to them.')
+    expect(borrowerLine({ status: 'pass' }, date)).toBe('Library pass.')
+    expect(borrowerLine({ status: 'stopped', since: 'x' }, date)).toBe('Blocked on 3 Nov 2026.')
+    expect(borrowerLine({ status: 'stopped', hasBook: true }, date)).toBe('Blocked. Has one of your books.')
+  })
+})
+
+describe('candidateLine', () => {
+  it('says how someone in the search is connected to you', () => {
+    expect(candidateLine({ invitedByMe: true })).toBe('Joined with your invitation.')
+    expect(candidateLine({ hasShelf: true, loans: 1 })).toBe('Borrowed from you once · Has a shelf.')
+    expect(candidateLine({ status: 'taken_back', loans: 3 })).toBe('You took back their pass · Borrowed from you 3 times.')
+    expect(candidateLine({ status: 'pending' })).toBe('Asked for your pass.')
+    expect(candidateLine({ status: 'declined' })).toBe('Asked for your pass before.')
+  })
+
+  it('falls back to a request, the only other way to know your shelf', () => {
+    expect(candidateLine({ status: null, loans: 0 })).toBe('Asked to borrow from you.')
+  })
+
+  it('labels the button', () => {
+    expect(giveLabel('taken_back')).toBe('Give the pass again')
+    expect(giveLabel(null)).toBe('Give a library pass')
   })
 })

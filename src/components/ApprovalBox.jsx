@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { borrowingRecord, formatDate, memberSince } from '../lib/catalogue'
-import { answerPassQuestion, decidePass, decideRequest } from '../lib/library'
+import { answerPassQuestion, blockBorrower, decidePass, decideRequest } from '../lib/library'
+import BlockButton from './BlockButton'
 
 // Librarians only: what's waiting for them at the top of the lending desk.
 //   1. Requests from people without a library pass, each with its request
@@ -8,6 +9,8 @@ import { answerPassQuestion, decidePass, decideRequest } from '../lib/library'
 //   2. People asking for a library pass, with the same card.
 //   3. Restricted Section requests from pass holders.
 //   4. The question after a return: "Give Sara a library pass?"
+// The request cards (1 and 2) can also block the person: blocked people
+// are listed on the Account page.
 export default function ApprovalBox({ library, onOpenBook }) {
   const [busyId, setBusyId] = useState(null)
   const [error, setError] = useState('')
@@ -58,6 +61,8 @@ export default function ApprovalBox({ library, onOpenBook }) {
                   onClick={() => decide(r.reservation_id, () => decideRequest(r.reservation_id, false))}>
                   Decline
                 </button>
+                <BlockButton name={name} busy={busyId === r.reservation_id}
+                  onBlock={() => decide(r.reservation_id, () => blockBorrower(r.borrower_id))} />
               </div>
             </li>
           )
@@ -84,6 +89,8 @@ export default function ApprovalBox({ library, onOpenBook }) {
                   onClick={() => decide(id, () => decidePass(p.borrower_id, false))}>
                   Not now
                 </button>
+                <BlockButton name={name} busy={busyId === id}
+                  onBlock={() => decide(id, () => blockBorrower(p.borrower_id))} />
               </div>
             </li>
           )
@@ -135,7 +142,7 @@ export default function ApprovalBox({ library, onOpenBook }) {
       <p className="approval-hint">
         Approving a request lends that one book. With a library pass, someone reserves from you without asking
         (Restricted books still need your OK) and sees your Restricted Section. You can give or take back passes
-        on the Borrowers tab; a pass you take back can't be asked for again.
+        on the lending desk, under Library pass holders; a pass you take back can't be asked for again.
       </p>
       {error && <p className="form-error" role="alert">{error}</p>}
     </section>

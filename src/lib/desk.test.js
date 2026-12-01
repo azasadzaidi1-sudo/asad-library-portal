@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildDesk, daysBetween, localDate } from './desk'
+import { buildDesk, daysBetween, findToLend, localDate } from './desk'
 
 const books = [
   { id: 1, title: 'Dune' },
@@ -68,5 +68,32 @@ describe('buildDesk', () => {
       [2, 2, 2],
       [3, 1, 1],
     ])
+  })
+})
+
+describe('findToLend', () => {
+  const entry = (id, title, author) => ({ book: { id, title, author }, onShelf: [], unclaimed: 1, total: 1 })
+  const available = [
+    entry(1, 'Dune', 'Frank Herbert'),
+    entry(2, 'Dune Messiah', 'Frank Herbert'),
+    entry(3, 'The Stand', 'Stephen King'),
+    ...Array.from({ length: 8 }, (_, i) => entry(10 + i, `Discworld ${i + 1}`, 'Terry Pratchett')),
+  ]
+
+  it('lists nothing until something is typed', () => {
+    expect(findToLend(available, '')).toEqual({ shown: [], total: 0 })
+    expect(findToLend(available, '   ')).toEqual({ shown: [], total: 0 })
+  })
+
+  it('finds by title or author', () => {
+    expect(findToLend(available, 'dune').shown.map((e) => e.book.id)).toEqual([1, 2])
+    expect(findToLend(available, 'king').shown.map((e) => e.book.id)).toEqual([3])
+    expect(findToLend(available, 'nothing like this').total).toBe(0)
+  })
+
+  it('shows the first five and counts the rest', () => {
+    const { shown, total } = findToLend(available, 'pratchett')
+    expect(shown).toHaveLength(5)
+    expect(total).toBe(8)
   })
 })
