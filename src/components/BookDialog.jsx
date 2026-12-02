@@ -6,7 +6,6 @@ import {
   isOverdue,
   languageName,
   libraryLabel,
-  READING_STATUSES,
 } from '../lib/catalogue'
 import {
   cancelReservation,
@@ -15,10 +14,11 @@ import {
   removeCopy,
   requestBook,
   returnLoan,
-  saveReadingStatus,
-  setInterested,
+  setReading,
   setRestricted,
 } from '../lib/library'
+import { localDate } from '../lib/desk'
+import { needsDate, READING_STATUSES } from '../lib/reading'
 import { noteLabel } from '../lib/passes'
 import { listAwards, Stamp } from './BookCard'
 import Cover from './Cover'
@@ -76,7 +76,10 @@ export default function BookDialog({ book, library, member, onClose }) {
 
         <MemberActions book={book} library={library} member={member} onChanged={changed} />
 
-        <Reviews book={book} member={member} />
+        <ReadingControl book={book} library={library} onChanged={changed} />
+
+        {/* A title that's only on reading lists has no catalogue card, so no reviews either. */}
+        {!book.reading_only && <Reviews book={book} member={member} />}
 
         {library.availability.get(book.id)?.some((r) => r.owner_id === member.id) && (
           <LibrarianPanel book={book} library={library} member={member} version={version} onChanged={changed} />
@@ -95,7 +98,6 @@ function MemberActions({ book, library, member, onChanged }) {
   const others = rows
     .filter((r) => r.owner_id !== member.id)
     .sort((a, b) => library.ownerName(a.owner_id).localeCompare(library.ownerName(b.owner_id)))
-  const interested = library.interests.has(book.id)
 
   async function run(action) {
     setBusy(true)
@@ -113,7 +115,13 @@ function MemberActions({ book, library, member, onChanged }) {
   return (
     <section className="dialog-section">
       <h3 className="panel-heading">{rows.length > 1 ? 'Copies on these shelves' : 'Copies'}</h3>
-      {rows.length === 0 && <p className="dialog-note">No copies yet.</p>}
+      {rows.length === 0 && (
+        <p className="dialog-note">
+          Not on a shelf here yet.
+          {library.reading.get(book.id)?.status === 'want' &&
+            ' If it lands on a shelf you can borrow from, you get a notification (when notifications are on).'}
+        </p>
+      )}
       <ul className="shelf-rows">
         {ownRow && (
           <li className="shelf-row">
@@ -125,11 +133,6 @@ function MemberActions({ book, library, member, onChanged }) {
           <LibraryRow key={row.owner_id} book={book} row={row} library={library} busy={busy} run={run} />
         ))}
       </ul>
-
-      <button type="button" className="link-button dialog-interest" disabled={busy}
-        onClick={() => run(() => setInterested(book.id, member.id, !interested))}>
-        {interested ? 'Remove from my interested list' : 'Mark as interested'}
-      </button>
 
       {error && <p className="form-error" role="alert">{error}</p>}
     </section>
@@ -242,7 +245,6 @@ const RESTRICTED_REASONS = ['Fragile copy', 'Sensitive content', 'Special copy']
 function LibrarianPanel({ book, library, member, version, onChanged }) {
   const [details, setDetails] = useState(null)
   const [error, setError] = useState('')
-  const [saved, setSaved] = useState('')
   const [busy, setBusy] = useState(false)
   const bookId = book.id
   const reason = library.restricted.get(bookId)?.get(member.id) ?? ''
@@ -264,18 +266,6 @@ function LibrarianPanel({ book, library, member, version, onChanged }) {
     loadLibrarianDetails(bookId, member.id).then(setDetails).catch((e) => setError(e.message))
   }, [bookId, member.id, version])
 
-  async function changeReading(event) {
-    const status = event.target.value
-    setDetails({ ...details, readingStatus: status })
-    setSaved('')
-    try {
-      await saveReadingStatus(bookId, status)
-      setSaved('Saved')
-    } catch (e) {
-      setError(e.message)
-    }
-  }
-
   if (!details) {
     return error
       ? <p className="form-error" role="alert">{error}</p>
@@ -288,20 +278,6 @@ function LibrarianPanel({ book, library, member, version, onChanged }) {
   return (
     <section className="dialog-section librarian-panel" aria-label="Your shelf">
       <h3 className="panel-title">Your shelf: only you see this</h3>
-
-      {library.isAdmin && (
-        <div className="panel-reading">
-          <label>
-            Your reading status
-            <select value={details.readingStatus} onChange={changeReading}>
-              {READING_STATUSES.map((s) => (
-                <option key={s.value} value={s.value}>{s.label}</option>
-              ))}
-            </select>
-          </label>
-          <span className="panel-saved" aria-live="polite">{saved}</span>
-        </div>
-      )}
 
       <div className="panel-restricted">
         <label className="checkbox">
@@ -368,12 +344,93 @@ function LibrarianPanel({ book, library, member, version, onChanged }) {
         </ol>
       )}
 
-      <h4 className="panel-heading">Interested</h4>
-      {details.interested.length === 0 ? (
-        <p className="panel-empty">No one has marked this book yet.</p>
-      ) : (
-        <p>{details.interested.map((i) => library.personName(i.member_id)).join(', ')}</p>
-      )}
+      <h4 className="panel-heading">Want to read</h4>
+      <p className={details.wantedByPassHolders === 0 ? 'panel-empty' : undefined}>
+        {wantedLine(details.wantedByPassHolders)}
+      </p>
+    </section>
+  )
+}
+
+// Reading lists are private: a librarian sees only how many of their own
+// library pass holders want to read a title, never who.
+function wantedLine(count) {
+  if (count === 0) return 'None of your library pass holders has it on their Want to read list.'
+  if (count === 1) return '1 of your library pass holders wants to read it.'
+  return `${count} of your library pass holders want to read it.`
+}
+
+// Your own reading list, for this book: only you see it. Want to read,
+// Reading and taking it off save straight away; Read and Didn't finish
+// ask for the date first (today, unless you change it or leave it empty).
+function ReadingControl({ book, library, onChanged }) {
+  const entry = library.reading.get(book.id)
+  const [status, setStatus] = useState(entry?.status ?? '')
+  const [date, setDate] = useState(needsDate(entry?.status) ? entry.finished_on ?? '' : localDate())
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [saved, setSaved] = useState('')
+
+  const savedStatus = entry?.status ?? ''
+  const savedDate = needsDate(savedStatus) ? entry.finished_on ?? '' : null
+  const unsavedDate = needsDate(status) && (status !== savedStatus || date !== savedDate)
+
+  async function save(nextStatus, nextDate) {
+    setBusy(true)
+    setError('')
+    setSaved('')
+    try {
+      await setReading(book.id, nextStatus || null, needsDate(nextStatus) ? nextDate || null : null)
+      await onChanged()
+      setSaved(nextStatus ? 'Saved' : 'Taken off your list')
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function pick(event) {
+    const next = event.target.value
+    setStatus(next)
+    setSaved('')
+    if (!needsDate(next)) {
+      save(next, null)
+    } else if (!needsDate(savedStatus)) {
+      setDate(localDate())
+    }
+  }
+
+  return (
+    <section className="dialog-section reading-control" aria-labelledby="reading-control-title">
+      <h3 id="reading-control-title" className="panel-heading">Your reading list</h3>
+      <div className="reading-fields">
+        <label>
+          Status
+          <select value={status} disabled={busy} onChange={pick}>
+            <option value="">Not on my list</option>
+            {READING_STATUSES.map((s) => (
+              <option key={s.value} value={s.value}>{s.label}</option>
+            ))}
+          </select>
+        </label>
+        {needsDate(status) && (
+          <label>
+            {status === 'read' ? 'Finished on' : 'Stopped on'}
+            <input type="date" value={date} max={localDate()} disabled={busy}
+              onChange={(e) => { setDate(e.target.value); setSaved('') }} />
+          </label>
+        )}
+        {unsavedDate && (
+          <button type="button" className="button" disabled={busy} onClick={() => save(status, date)}>Save</button>
+        )}
+      </div>
+      <p className="field-hint">
+        {needsDate(status) && "Leave the date empty if you don't remember it. "}
+        Only you can see your reading list.
+      </p>
+      <p className="panel-saved" aria-live="polite">{saved}</p>
+      {error && <p className="form-error" role="alert">{error}</p>}
     </section>
   )
 }

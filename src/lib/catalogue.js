@@ -184,13 +184,6 @@ export function isOverdue(dueOn, today = new Date()) {
   return new Date(`${dueOn}T23:59:59`) < today
 }
 
-export const READING_STATUSES = [
-  { value: 'unread', label: 'Unread' },
-  { value: 'next', label: 'Next up' },
-  { value: 'reading', label: 'Reading' },
-  { value: 'read', label: 'Read' },
-]
-
 // A member's name, or a stand-in for someone who hasn't filled it in yet.
 // (Borrowers' cities stay private, so they're never part of the label.)
 export function memberLabel(member) {

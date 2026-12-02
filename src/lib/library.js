@@ -6,7 +6,7 @@ import { attachAuthors } from './reviews'
 import { withShelfDescriptions } from './shelves'
 
 const BOOK_COLUMNS =
-  'id, title, author, series, genre, year_published, language, goodreads_rating, prizes, cover_id, description, ol_work_key'
+  'id, title, author, series, genre, year_published, language, goodreads_rating, prizes, cover_id, description, ol_work_key, reading_only'
 
 // Supabase answers { data, error }; turn an error into a thrown Error.
 function unwrap({ data, error }, friendly) {
@@ -248,13 +248,13 @@ export async function loadMyBorrowers() {
 const canLendTo = (borrowers) => borrowers.filter((b) => b.status !== 'stopped')
 
 // For one title on the signed-in librarian's shelf: their copies with who
-// has each one, their queue, who's interested, and (for the admin) the
-// reading tracker.
+// has each one, their queue, and how many of their library pass holders
+// want to read it (a number only; reading lists are private).
 export async function loadLibrarianDetails(bookId, ownerId) {
   const copies = unwrap(
     await supabase.from('copies').select('id, edition_note').eq('book_id', bookId).eq('owner_id', ownerId).order('id'),
   )
-  const [loans, queue, reading, interested, borrowers] = await Promise.all([
+  const [loans, queue, wanted, borrowers] = await Promise.all([
     supabase
       .from('loans')
       .select('id, copy_id, member_id, lent_on, due_on')
@@ -267,25 +267,16 @@ export async function loadLibrarianDetails(bookId, ownerId) {
       .eq('owner_id', ownerId)
       .in('status', ['pending_approval', 'active'])
       .order('created_at'),
-    supabase.from('reading_status').select('status').eq('book_id', bookId).maybeSingle(),
-    supabase.from('interests').select('created_at, member_id').eq('book_id', bookId).order('created_at'),
+    supabase.rpc('wanted_by_my_pass_holders', { p_book_id: bookId }),
     loadMyBorrowers(),
   ])
   const loansByCopy = new Map(unwrap(loans).map((loan) => [loan.copy_id, loan]))
   return {
     copies: copies.map((copy) => ({ ...copy, loan: loansByCopy.get(copy.id) ?? null })),
     queue: unwrap(queue),
-    readingStatus: unwrap(reading)?.status ?? 'unread',
-    interested: unwrap(interested),
+    wantedByPassHolders: unwrap(wanted) ?? 0,
     members: canLendTo(borrowers),
   }
-}
-
-export async function saveReadingStatus(bookId, status) {
-  unwrap(
-    await supabase.from('reading_status').upsert({ book_id: bookId, status }),
-    (error) => `Your reading status wasn't saved: ${error.message}`,
-  )
 }
 
 // Put one of your titles in your Restricted Section (with a reason shown
@@ -307,19 +298,67 @@ export async function setRestricted(bookId, ownerId, reason) {
   }
 }
 
-// ---------- Interested list (seen by the member and librarians with a copy) ----------
+// ---------- Reading lists (private: only the member sees their own) ----------
 
-// Set of book ids the member has marked as interested.
-export async function loadMyInterests(memberId) {
-  const rows = unwrap(await supabase.from('interests').select('book_id').eq('member_id', memberId))
-  return new Set(rows.map((row) => row.book_id))
+// Your reading list, as a Map of book id -> entry: status ('want',
+// 'reading', 'read' or 'dnf'), started_on, finished_on, and for the stats
+// whether you borrowed it here (borrowed_here) or it's been on your own
+// shelf (own_shelf). question_loan_id is set while the Reading page asks
+// "Did you finish it?" after a return (question_returned_on: that day).
+export async function loadMyReading() {
+  const rows = unwrap(await supabase.rpc('my_reading'))
+  return new Map(rows.map((row) => [row.book_id, row]))
 }
 
-export async function setInterested(bookId, memberId, interested) {
-  const result = interested
-    ? await supabase.from('interests').insert({ book_id: bookId, member_id: memberId })
-    : await supabase.from('interests').delete().eq('book_id', bookId).eq('member_id', memberId)
-  unwrap(result, (error) => `Your interested list wasn't updated: ${error.message}`)
+// Your reading goals, as a Map of year -> number of books.
+export async function loadReadingGoals() {
+  const rows = unwrap(await supabase.from('reading_goals').select('year, books'))
+  return new Map(rows.map((row) => [row.year, row.books]))
+}
+
+const readingNotSaved = (error) => `Your reading list wasn't updated: ${error.message}`
+
+// Put a book that's in the library on your list, change its status, or
+// (status null) take it off. finishedOn: 'YYYY-MM-DD' for Read and Didn't
+// finish, or null if you don't remember.
+export async function setReading(bookId, status, finishedOn = null) {
+  unwrap(
+    await supabase.rpc('set_reading', { p_book_id: bookId, p_status: status, p_finished_on: finishedOn }),
+    readingNotSaved,
+  )
+}
+
+// Put any book on your list: found on Open Library, or typed in by hand.
+// Returns the book's id (an existing title if the library already has it).
+export async function addToReading(book, status, finishedOn = null) {
+  return unwrap(
+    await supabase.rpc('add_to_reading', {
+      p_title: book.title,
+      p_author: book.author,
+      p_genre: book.genre,
+      p_language: book.language,
+      p_year: book.year,
+      p_cover_id: book.coverId,
+      p_ol_work_key: book.workKey,
+      p_prizes: book.prizes,
+      p_status: status,
+      p_finished_on: finishedOn,
+    }),
+    readingNotSaved,
+  )
+}
+
+// The answer to "Did you finish it?": 'read', 'dnf' or 'still'.
+export async function answerFinishQuestion(bookId, answer) {
+  unwrap(await supabase.rpc('answer_finish_question', { p_book_id: bookId, p_answer: answer }), readingNotSaved)
+}
+
+// A goal for a year (books = null removes it).
+export async function setReadingGoal(year, books) {
+  unwrap(
+    await supabase.rpc('set_reading_goal', { p_year: year, p_books: books }),
+    (error) => `Your goal wasn't saved: ${error.message}`,
+  )
 }
 
 // ---------- Lending (your own shelf) ----------

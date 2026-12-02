@@ -674,17 +674,6 @@ body:has(.book-dialog[open]) {
   color: var(--green);
 }
 
-.panel-reading {
-  display: flex;
-  align-items: end;
-  gap: 1rem;
-  margin-top: 0.75rem;
-}
-
-.panel-reading label {
-  width: 12rem;
-}
-
 .panel-saved {
   font-size: 0.9375rem;
   color: var(--green-lit);
@@ -2190,4 +2179,188 @@ a.button {
 
 .meetup-attendance .button {
   width: auto;
+}
+
+/* The reading tracker: the Reading page, and "Your reading list" in the
+   book pop-up. Bars use the binding green so they stand out on the rule colour. */
+.reading-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem 1rem;
+  margin-top: 0.5rem;
+}
+
+.reading-fields label {
+  width: 12rem;
+}
+
+.reading-fields .button {
+  width: auto;
+}
+
+.reading-control .panel-saved {
+  margin: 0.25rem 0 0;
+  padding-bottom: 0;
+}
+
+.reading-add {
+  margin: 1rem 0 0;
+}
+
+.reading-add .button {
+  display: inline-block;
+  width: auto;
+  text-decoration: none;
+}
+
+.reading-goal {
+  margin-top: 1.5rem;
+  padding: 1rem 1.1rem;
+  background: var(--card);
+  border: 1px solid var(--rule);
+}
+
+.reading-goal-none {
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+.goal-title {
+  margin: 0;
+  font: italic 1.25rem/1.2 var(--display);
+}
+
+.goal-line {
+  margin: 0.35rem 0 0.5rem;
+}
+
+.goal-line strong {
+  font-size: 1.25rem;
+}
+
+.goal-bar {
+  height: 0.6rem;
+  margin-bottom: 0.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--rule);
+}
+
+.goal-bar span {
+  display: block;
+  height: 100%;
+  background: var(--green-lit);
+}
+
+.reading-question {
+  margin-top: 1rem;
+  padding: 0.9rem 1rem;
+  background: var(--card);
+  border: 1px solid var(--brass);
+}
+
+.reading-question p {
+  margin: 0 0 0.6rem;
+}
+
+.reading-more {
+  margin-top: 0.75rem;
+}
+
+.reading-earlier summary {
+  cursor: pointer;
+}
+
+.reading-stats .panel-heading {
+  margin-top: 1.25rem;
+}
+
+.month-bars {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 0.3rem;
+  align-items: end;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.month-bars li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.month-bar {
+  width: 100%;
+  max-width: 1.6rem;
+  border-radius: 2px 2px 0 0;
+  background: var(--green-lit);
+}
+
+.month-bar-empty {
+  background: var(--rule-strong);
+}
+
+.month-count,
+.month-label {
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+}
+
+.month-count {
+  min-height: 1.1em;
+}
+
+.month-label {
+  margin-top: 0.2rem;
+}
+
+.genre-bars,
+.source-list {
+  display: grid;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.genre-bars {
+  gap: 0.35rem;
+}
+
+.genre-bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 9rem) 1fr 1.5rem;
+  gap: 0.6rem;
+  align-items: center;
+  font-size: 0.9375rem;
+}
+
+.genre-bar {
+  height: 0.55rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--rule);
+}
+
+.genre-bar span {
+  display: block;
+  height: 100%;
+  background: var(--green-lit);
+}
+
+.genre-count {
+  font-weight: 700;
+  text-align: right;
+}
+
+.source-list {
+  gap: 0.25rem;
+}
+
+.source-list strong {
+  display: inline-block;
+  min-width: 1.6rem;
 }

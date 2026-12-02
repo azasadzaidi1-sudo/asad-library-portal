@@ -203,7 +203,8 @@ export default function AddBook({ library, onOpenBook }) {
   )
 }
 
-function ResultRow({ cover, title, author, detail, action, onPick }) {
+// (Also used by the Reading page's Add a book.)
+export function ResultRow({ cover, title, author, detail, action, onPick }) {
   return (
     <li className="result">
       <Cover book={{ cover_id: cover, title }} className="row-cover" />
@@ -368,7 +369,7 @@ function NewTitleForm({ found, genres, onBack, onDone }) {
   )
 }
 
-function Picked({ cover, title, author, onBack }) {
+export function Picked({ cover, title, author, onBack }) {
   return (
     <div className="add-picked">
       <Cover book={{ cover_id: cover, title }} className="row-cover" />

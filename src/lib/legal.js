@@ -7,7 +7,7 @@ export const RULES_VERSION = 2
 // What changed since the last version, for members accepting again.
 export const RULES_CHANGES = 'New: library passes (sections 3 and 4) and loan messages (section 6).'
 export const RULES_UPDATED = '24 November 2026'
-export const PRIVACY_UPDATED = '1 December 2026'
+export const PRIVACY_UPDATED = '2 December 2026'
 
 // What a member types to confirm deleting their account.
 export const DELETE_WORD = 'DELETE'

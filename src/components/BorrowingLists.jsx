@@ -1,20 +1,19 @@
 import { useState } from 'react'
 import { declineText, describeMyReservation, formatDate, isOverdue } from '../lib/catalogue'
 import { cancelReservation } from '../lib/library'
-import BookCard from './BookCard'
 import Cover from './Cover'
 import MessagesLink from './MessagesLink'
 
-// "Borrowing lists": what a member has borrowed, reserved and marked as
-// interested, from every library. (It used to be called "My books", which
-// could be misread as the books on your own shelf.)
+// "Borrowing lists": what a member has borrowed and reserved, from every
+// library. (It used to be called "My books", which could be misread as the
+// books on your own shelf. Its Interested list became Want to read, on the
+// Reading page.)
 // Members can have one book and one reservation from each library at a time.
 export default function BorrowingLists({ library, onOpenBook }) {
-  const { myCard, booksById, availability, interests, ownerName } = library
+  const { myCard, booksById, availability, ownerName } = library
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  const interestedBooks = library.books.filter((b) => interests.has(b.id))
   const countsFor = (bookId, ownerId) => availability.get(bookId)?.find((r) => r.owner_id === ownerId)
 
   async function cancel(reservationId) {
@@ -93,26 +92,6 @@ export default function BorrowingLists({ library, onOpenBook }) {
         {error && <p className="form-error" role="alert">{error}</p>}
       </section>
 
-      <section className="shelf" aria-labelledby="interested-title">
-        <h2 id="interested-title" className="shelf-title">Interested</h2>
-        {interestedBooks.length === 0 ? (
-          <p className="shelf-empty">
-            Open a book in the catalogue and choose "Mark as interested" to keep it here. Librarians with a
-            copy can see this list too.
-          </p>
-        ) : (
-          <>
-            <p className="shelf-note">Librarians with a copy can see this list too.</p>
-            <ul className="drawer">
-              {interestedBooks.map((book) => (
-                <li key={book.id}>
-                  <BookCard book={book} library={library} interested onOpen={() => onOpenBook(book.id)} />
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-      </section>
     </div>
   )
 }

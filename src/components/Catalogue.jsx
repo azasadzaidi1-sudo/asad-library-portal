@@ -117,7 +117,7 @@ export default function Catalogue({ library, filters, setFilters, onOpenBook }) 
               <BookCard
                 book={book}
                 library={library}
-                interested={library.interests.has(book.id)}
+                wanted={library.reading.get(book.id)?.status === 'want'}
                 onOpen={() => onOpenBook(book.id)}
               />
             </li>

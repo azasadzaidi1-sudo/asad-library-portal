@@ -190,7 +190,7 @@ function DeleteAccount({ member, isLibrarian }) {
       <div className="account-text">
         <p>This can't be undone.</p>
         <ul>
-          <li><strong>Deleted:</strong> your sign-in, name, city, notes to librarians, Interested list and invitations.</li>
+          <li><strong>Deleted:</strong> your sign-in, name, city, notes to librarians, reading list and goals, and invitations.</li>
           <li>
             <strong>Stays, without your name:</strong> records of past loans, and your reviews and replies, shown
             under "Former member". To take your reviews with you, delete them first.
