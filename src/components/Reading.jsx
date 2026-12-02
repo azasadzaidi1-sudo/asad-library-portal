@@ -129,8 +129,6 @@ function ReadingList({ library, message, onOpenBook }) {
         {groups.readThisYear.map((e) => row(e, finished(e, 'Finished')))}
       </section>
 
-      {stats.total > 0 && <YearInBooks year={year} stats={stats} goal={goal} />}
-
       <section className="shelf" aria-labelledby="want-title">
         <h2 id="want-title" className="shelf-title">Want to read <Count n={groups.want.length} /></h2>
         {groups.want.length === 0 && (
@@ -162,6 +160,8 @@ function ReadingList({ library, message, onOpenBook }) {
           {groups.earlier.map((e) => row(e, finished(e, 'Finished')))}
         </details>
       )}
+
+      {stats.total > 0 && <YearInBooks year={year} stats={stats} goal={goal} />}
     </div>
   )
 }

@@ -473,7 +473,7 @@ The merges apply on every shelf, so a book a friend filed under an old name move
 **Decision (Asad's choices).**
 - **The app stays invite-only.** Going public would bring too much admin and bureaucracy. The tracker isn't for strangers who only want a tracker; it's a reason for invited people to join and keep coming back.
 - **An added utility inside "a network of personal libraries"**, like the book club, not a separate app. Its edge over Goodreads or StoryGraph is the link to real shelves.
-- **A new Reading page** in the menu: Reading, Read this year (with "Your year in books" under it), Want to read, Didn't finish, and earlier reads, with a goal for the year at the top. (Asad's order, set the day it went live.)
+- **A new Reading page** in the menu: Reading, Read this year, Want to read, Didn't finish, earlier reads, and "Your year in books" at the bottom, with a goal for the year at the top. (Asad's order, set the day it went live.)
 - **Four statuses:** Want to read, Reading, Read, and Didn't finish (so a book you gave up on doesn't sit in Reading forever). Read and Didn't finish carry the date.
 - **Private.** Each member's list and goals are visible only to them. "Interested" becomes Want to read, and its section leaves Borrowing lists.
 - **Librarians see a number, never names:** for a title on their shelf, how many of their own library pass holders want to read it.
