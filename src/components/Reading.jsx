@@ -123,6 +123,14 @@ function ReadingList({ library, message, onOpenBook }) {
         )}
       </section>
 
+      <section className="shelf" aria-labelledby="read-title">
+        <h2 id="read-title" className="shelf-title">Read in {year} <Count n={groups.readThisYear.length} /></h2>
+        {groups.readThisYear.length === 0 && <p className="shelf-empty">Nothing finished yet this year.</p>}
+        {groups.readThisYear.map((e) => row(e, finished(e, 'Finished')))}
+      </section>
+
+      {stats.total > 0 && <YearInBooks year={year} stats={stats} goal={goal} />}
+
       <section className="shelf" aria-labelledby="want-title">
         <h2 id="want-title" className="shelf-title">Want to read <Count n={groups.want.length} /></h2>
         {groups.want.length === 0 && (
@@ -140,14 +148,6 @@ function ReadingList({ library, message, onOpenBook }) {
           </button>
         )}
       </section>
-
-      <section className="shelf" aria-labelledby="read-title">
-        <h2 id="read-title" className="shelf-title">Read in {year} <Count n={groups.readThisYear.length} /></h2>
-        {groups.readThisYear.length === 0 && <p className="shelf-empty">Nothing finished yet this year.</p>}
-        {groups.readThisYear.map((e) => row(e, finished(e, 'Finished')))}
-      </section>
-
-      {stats.total > 0 && <YearInBooks year={year} stats={stats} goal={goal} />}
 
       {groups.dnf.length > 0 && (
         <section className="shelf" aria-labelledby="dnf-title">
