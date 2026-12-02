@@ -1509,6 +1509,14 @@ label.checkbox input {
   color: var(--ink-soft);
 }
 
+/* Reading list search: "On The Common Shelf" under a title that has a
+   copy on a shelf here. */
+.result-here {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--green-lit);
+}
+
 .add-picked-head {
   display: flex;
   flex-wrap: wrap;

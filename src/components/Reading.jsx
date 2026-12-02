@@ -13,7 +13,7 @@ import {
   shelfLine,
   statusLabel,
 } from '../lib/reading'
-import { Picked, ResultRow } from './AddBook'
+import { Picked } from './AddBook'
 import BarcodeScanner, { canScanBarcodes } from './BarcodeScanner'
 import Cover from './Cover'
 import Field from './Field'
@@ -335,7 +335,7 @@ function StatusFields({ status, setStatus, date, setDate }) {
 // shelf here, or on your list), or any book from Open Library or typed in
 // by hand. Search or scan, like Add book.
 function ReadingAdd({ library, onDone, onOpenBook }) {
-  const { books } = library
+  const { books, availability } = library
   const [query, setQuery] = useState('')
   const [scanning, setScanning] = useState(false)
   const [searching, setSearching] = useState(false)
@@ -356,24 +356,34 @@ function ReadingAdd({ library, onDone, onOpenBook }) {
       setPicked(null)
       try {
         const found = await searchOpenLibrary(q)
-        const inLibrary = new Map()
-        if (!isbnFrom(q)) {
-          for (const b of filterBooks(books, { query: q }).slice(0, 5)) inLibrary.set(b.id, b)
+        // One list (Asad, 2 Dec). A book that's already in the library is
+        // shown once, as the library's book, so it keeps its place on your
+        // list and its copies; books on a shelf here come first.
+        const list = []
+        const seen = new Set()
+        const addLibraryBook = (book) => {
+          if (seen.has(book.id)) return
+          seen.add(book.id)
+          list.push({ key: `book-${book.id}`, kind: 'library', book })
         }
-        const fromOpenLibrary = []
+        if (!isbnFrom(q)) {
+          for (const b of filterBooks(books, { query: q }).slice(0, 5)) addLibraryBook(b)
+        }
         for (const r of found) {
           const match = findInCatalogue(books, r)
-          if (match) inLibrary.set(match.id, match)
-          else fromOpenLibrary.push(r)
+          if (match) addLibraryBook(match)
+          else list.push({ key: `ol-${r.workKey ?? r.title}`, kind: 'new', book: r })
         }
-        setResults({ library: [...inLibrary.values()], openLibrary: fromOpenLibrary })
+        const onShelf = (item) =>
+          item.kind === 'library' && (availability.get(item.book.id) ?? []).length > 0
+        setResults([...list.filter(onShelf), ...list.filter((item) => !onShelf(item))])
       } catch (e) {
         setError(e.message)
       } finally {
         setSearching(false)
       }
     },
-    [books],
+    [books, availability],
   )
 
   const onIsbn = useCallback(
@@ -429,34 +439,29 @@ function ReadingAdd({ library, onDone, onOpenBook }) {
 
       {!picked && results && (
         <div className="add-results">
-          {results.library.length > 0 && (
-            <section aria-labelledby="in-library">
-              <h2 id="in-library" className="shelf-title">In The Common Shelf</h2>
-              <ul className="result-list">
-                {results.library.map((book) => {
-                  const entry = library.reading.get(book.id)
+          {results.length > 0 ? (
+            <ul className="result-list" aria-label="Search results">
+              {results.map((item) => {
+                if (item.kind === 'new') {
+                  const r = item.book
                   return (
-                    <ResultRow key={book.id} cover={book.cover_id} title={book.title} author={book.author}
-                      detail={entry ? `On your list as ${statusLabel(entry.status)}` : null}
-                      action={entry ? 'Change' : 'Add to my list'} onPick={() => setPicked({ kind: 'library', book })} />
+                    <SearchResult key={item.key} cover={r.coverId} title={r.title}
+                      byline={[r.author, r.year].filter(Boolean).join(', ')}
+                      action="Add to my list" onPick={() => setPicked(item)} />
                   )
-                })}
-              </ul>
-            </section>
-          )}
-          {results.openLibrary.length > 0 && (
-            <section aria-labelledby="from-open-library">
-              <h2 id="from-open-library" className="shelf-title">From Open Library</h2>
-              <ul className="result-list">
-                {results.openLibrary.map((r) => (
-                  <ResultRow key={r.workKey ?? r.title} cover={r.coverId} title={r.title} author={r.author}
-                    detail={r.year ? `First published ${r.year}` : null}
-                    action="Add to my list" onPick={() => setPicked({ kind: 'new', book: r })} />
-                ))}
-              </ul>
-            </section>
-          )}
-          {results.library.length === 0 && results.openLibrary.length === 0 && (
+                }
+                const book = item.book
+                const entry = library.reading.get(book.id)
+                return (
+                  <SearchResult key={item.key} cover={book.cover_id} title={book.title}
+                    byline={[book.author, book.year_published].filter(Boolean).join(', ')}
+                    here={(availability.get(book.id) ?? []).length > 0}
+                    onList={entry ? `On your list as ${statusLabel(entry.status)}` : null}
+                    action={entry ? 'Change' : 'Add to my list'} onPick={() => setPicked(item)} />
+                )
+              })}
+            </ul>
+          ) : (
             <p className="shelf-empty">Nothing found. Try fewer words, or the ISBN from the back of the book.</p>
           )}
           <p className="add-manual">
@@ -468,6 +473,25 @@ function ReadingAdd({ library, onDone, onOpenBook }) {
         </div>
       )}
     </div>
+  )
+}
+
+// One search result: cover, title, author and year, and under them whether
+// the book is on a shelf here and whether it's already on your list.
+function SearchResult({ cover, title, byline, here = false, onList = null, action, onPick }) {
+  return (
+    <li className="result">
+      <Cover book={{ cover_id: cover, title }} className="row-cover" />
+      <div className="result-text">
+        <p className="result-title">{title}</p>
+        {byline && <p className="card-author">{byline}</p>}
+        {here && <p className="result-here">On The Common Shelf</p>}
+        {onList && <p className="result-detail">{onList}</p>}
+        <button type="button" className="button button-quiet" onClick={onPick}>
+          {action}
+        </button>
+      </div>
+    </li>
   )
 }
 
