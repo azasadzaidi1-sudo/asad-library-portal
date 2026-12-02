@@ -177,8 +177,8 @@ export default function AddBook({ library, onOpenBook }) {
             </section>
           )}
           {results.openLibrary.length > 0 && (
-            <section aria-labelledby="from-open-library">
-              <h2 id="from-open-library" className="shelf-title">From Open Library</h2>
+            <section aria-labelledby="not-in-catalogue">
+              <h2 id="not-in-catalogue" className="shelf-title">Not in the catalogue yet</h2>
               <ul className="result-list">
                 {results.openLibrary.map((r) => (
                   <ResultRow key={r.workKey ?? r.title} cover={r.coverId} title={r.title} author={r.author}
