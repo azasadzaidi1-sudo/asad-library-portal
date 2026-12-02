@@ -464,3 +464,27 @@ The merges apply on every shelf, so a book a friend filed under an old name move
 **Result.** At a phone's width, three loan cards fit where two did before. Borrowing lists keeps its author line; only the spacing changes there.
 
 *Considered:* showing the copy number only when a librarian owns two copies of the title (Asad: not needed); dropping the cover too.
+
+
+## 40. A reading tracker for every member
+
+**Context.** Until now only Asad had a reading tracker: an admin-only status (Unread, Next up, Reading, Read) on each book of his own shelf. Members had "Interested", a list of books they wanted, which librarians with a copy could see by name. Asad wanted every member to have a real reading tracker, for any book, not only the books on a shelf here, because that is useful on its own: someone with no friends on the app yet still gets something from it on day one.
+
+**Decision (Asad's choices).**
+- **The app stays invite-only.** Going public would bring too much admin and bureaucracy. The tracker isn't for strangers who only want a tracker; it's a reason for invited people to join and keep coming back.
+- **An added utility inside "a network of personal libraries"**, like the book club, not a separate app. Its edge over Goodreads or StoryGraph is the link to real shelves.
+- **A new Reading page** in the menu: Reading, Want to read, Read this year, Didn't finish, and earlier reads, with a goal for the year and "Your year in books".
+- **Four statuses:** Want to read, Reading, Read, and Didn't finish (so a book you gave up on doesn't sit in Reading forever). Read and Didn't finish carry the date.
+- **Private.** Each member's list and goals are visible only to them. "Interested" becomes Want to read, and its section leaves Borrowing lists.
+- **Librarians see a number, never names:** for a title on their shelf, how many of their own library pass holders want to read it.
+- **Borrowing links in:** picking up a book puts it in Reading, and after it's returned the Reading page asks "Did you finish it?" (Yes / No, I stopped / Still reading it).
+- **One notification when a wanted book lands on a shelf** you can borrow from: where the tracker and the network meet.
+- **Stats:** books per month, by genre, and where they came from (borrowed here, your own shelf, elsewhere). The last shows the library's value in the member's own reading.
+- **Finding books** reuses Add book's search and barcode scan; a book not in the library yet needs a genre from the list.
+- **Moving over:** everyone's Interested marks became Want to read. Asad's Reading and Read carried over; every other book on his shelf (Unread and Next up) went on his Want to read list.
+
+**Why in the database.** `supabase/22_reading_tracker.sql` keeps reading lists and goals in tables members can only read for themselves (there's no admin exception in the app), and every change goes through functions that check who's asking. A book added from the Reading page that no shelf has is stored as a title only reading lists can see: it never shows in the catalogue, only members with it on their own list can see it, and it doesn't record who added it. When anyone puts a copy on a shelf, it becomes an ordinary title, and the same database step tells those who want it, once per title, and only if they can borrow it (not blocked, and holding the pass for a Restricted title). The links to borrowing are database triggers on loans, so they work however a book is lent. Tests cover every step, including that nobody else, the admin included, can see a member's list.
+
+*Small calls (Claude; Asad may overrule):* a genre is required for new titles (stats by genre need it, and the title is ready for the catalogue if it ever lands on a shelf); "Did you finish it?" lives on the Reading page, not in a notification; Want to read shows the 20 newest, with "Show all"; one entry per book, so a re-read moves the book back to Reading and replaces the finish date; books out on loan when this went live moved to Reading; reviews are hidden for titles that only exist on reading lists; the old Interested and status tables stay unused until a later clean-up, so the live app kept working between running the SQL and merging.
+
+*Considered:* keeping librarians' view of names (contradicts private); fully private with no signal to librarians (Asad chose the pass-holder count); named lists such as "Holiday reads" (left out of the first version; Goodreads calls them shelves, which would clash with what a shelf means here); star ratings (none on reviews either); and a Goodreads import (possible later).

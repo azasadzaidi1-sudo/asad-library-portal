@@ -17,6 +17,7 @@ import Account from './components/Account'
 import LegalPage from './components/LegalPage'
 import Footer from './components/Footer'
 import Messages from './components/Messages'
+import Reading from './components/Reading'
 import { MEMBER_COLUMNS, needsToAcceptRules } from './lib/legal'
 import { ownShelfLine } from './lib/shelves'
 
@@ -78,8 +79,8 @@ function MemberArea({ userId, email }) {
 
 // Which page to show comes from the end of the address (#libraries, #borrowing,
 // #desk), so the browser's back button and bookmarks work without a routing library.
-// One conversation is #messages/42.
-const PAGES = ['catalogue', 'libraries', 'borrowing', 'desk', 'messages', 'add-book', 'account', 'privacy', 'rules']
+// One conversation is #messages/42; adding a book to your reading list is #reading/add.
+const PAGES = ['catalogue', 'libraries', 'borrowing', 'reading', 'desk', 'messages', 'add-book', 'account', 'privacy', 'rules']
 // Old addresses that still work: "My books" was renamed "Borrowing lists".
 const OLD_PAGES = { 'my-books': 'borrowing' }
 
@@ -140,6 +141,8 @@ function Library({ member, email }) {
     content = <Messages library={library} member={member} threadId={param ? Number(param) : null} />
   } else if (page === 'borrowing') {
     content = <BorrowingLists library={library} onOpenBook={setOpenBookId} />
+  } else if (page === 'reading') {
+    content = <Reading library={library} adding={param === 'add'} onOpenBook={setOpenBookId} />
   } else {
     content = (
       <Catalogue library={library} filters={filters} setFilters={setFilters} onOpenBook={setOpenBookId} />

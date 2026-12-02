@@ -3,7 +3,7 @@ import Cover from './Cover'
 
 // One book, laid out like a card from a library's card catalogue.
 // The whole card opens the book's pop-up (the title button stretches over it).
-export default function BookCard({ book, library, interested, onOpen }) {
+export default function BookCard({ book, library, wanted, onOpen }) {
   const rows = library.availability.get(book.id) ?? []
   const status = summariseAvailability(rows)
   const restriction = restrictionOf(book.id, rows, library)
@@ -11,9 +11,9 @@ export default function BookCard({ book, library, interested, onOpen }) {
 
   return (
     <article className={`card${restriction ? ' card-restricted' : ''}`}>
-      {interested && (
-        <span className="ribbon" title="You're interested in this book">
-          <span className="visually-hidden">You're interested in this book.</span>
+      {wanted && (
+        <span className="ribbon" title="On your Want to read list">
+          <span className="visually-hidden">On your Want to read list.</span>
         </span>
       )}
       <div className="card-head">

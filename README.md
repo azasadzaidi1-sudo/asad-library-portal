@@ -13,17 +13,19 @@ A lending library for friends, started from my own bookshelves (188 titles, 200 
 - The full catalogue, searchable by title, author or series and filterable by library, genre, award and language.
 - Live availability per book ("1 of 2 on the shelf", "All copies out, 2 in the queue"), without revealing who has borrowed what.
 - A Restricted Section per librarian: titles only their pass holders see, which need the librarian's approval each time, with a reason such as a fragile copy.
-- Cover images, a short spoiler-free description of every book, and a pop-up per book showing each library's copies, with the option to reserve from a chosen library (one book and one reservation per library, first come, first served) or mark it as interested.
+- Cover images, a short spoiler-free description of every book, and a pop-up per book showing each library's copies, with the option to reserve from a chosen library (one book and one reservation per library, first come, first served), and your own reading status for it.
 - Loan messages: a conversation between the borrower and the librarian about each reservation or loan, for the pick-up, questions and late returns. It stays open a week after the return, then turns read-only, and is deleted a month later. Librarians can extend a loan by two weeks.
-- A "Borrowing lists" page with what a member has borrowed, reserved and marked as interested, from every library.
+- A "Borrowing lists" page with what a member has borrowed and reserved, from every library.
 - Reviews with replies in each book's pop-up, spoiler warnings, and a "Borrowed from the library" badge for reviewers who read the library's copy.
-- For each librarian, on their own shelf: requests to approve or decline, who has each copy and when it's due, the queue, who's interested, and their Restricted Section.
+- For each librarian, on their own shelf: requests to approve or decline, who has each copy and when it's due, the queue, how many of their library pass holders want to read it (a number, never names), and their Restricted Section.
 - A lending desk per librarian, one scrolling page in the order a book moves through lending (Overdue, Lent out, Reserved, Available, Library pass holders), with one-click lending of reserved books, "Find a book to lend" for lending without a reservation, returns, and the librarian's pass holders.
 - Add book: librarians search by title, author or ISBN, or scan the barcode with their phone camera. A title that's already in the catalogue gets their copy; a new one comes from Open Library with its cover, and its prizes are filled in automatically from Wikidata. A checkbox puts the book straight into the librarian's Restricted Section. Librarians can also remove copies; past loans are kept. Add book is on the Libraries page and in "Your shelf" on the Account page.
 
 - A privacy notice and house rules: new members accept the rules on the Join page, current members once at their next visit, and the database records which version each person accepted. Members can delete their own account; past loans, reviews and replies stay without a name ("Former member").
 
 - Push notifications, turned on per device in your account: new messages (the first unread one), requests and library passes, books due back in a week, and for librarians, the question after a return. They never show what a message says.
+
+- A private reading tracker for every member, on the Reading page: Want to read, Reading, Read and Didn't finish, for any book (one on a shelf here, or any other, found by search or barcode), with the date finished, a goal for the year, and "Your year in books" (per month, by genre, and where the books came from). Picking up a borrowed book puts it in Reading; returning it asks "Did you finish it?". A book on your Want to read list landing on a shelf you can borrow from sends one notification. Only the member can see their list.
 
 - Book club meet-ups: Asad posts the next one from his account, and a card at the top of the Catalogue shows when and where, with "Count me in". Members see how many are coming; only Asad sees who. Everyone brings the book they can't put down. Asad records who came, and for a week afterwards those who came are nudged to add their book to their shelf (librarians: if it isn't there yet) and can browse the shelves of the others who came; their request cards to each other say they were both there. Names are deleted a week after each meet-up; the numbers (said they'd come, came, guests) stay.
 

@@ -15,6 +15,7 @@ export default function Header({ member, page, isLibrarian, unread = 0 }) {
           {link('catalogue', 'Catalogue')}
           {link('libraries', 'Libraries')}
           {link('borrowing', 'Borrowing lists')}
+          {link('reading', 'Reading')}
           {isLibrarian && link('desk', 'Lending desk')}
           <a href="#messages" className="nav-link" aria-current={page === 'messages' ? 'page' : undefined}>
             Messages

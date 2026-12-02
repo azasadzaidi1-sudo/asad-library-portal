@@ -8,13 +8,13 @@ select tests.ok((select count(*) from public.members) = 1, 'members can read onl
 call tests.sign_in(:'ASAD');
 select tests.ok((select count(*) from public.members) > 1, 'the admin can read everyone''s');
 
--- "Interested" marks
+-- "Interested" marks (the old list; since 22 it's the private Want to read list)
 call tests.sign_in(:'LENA');
 insert into public.interests (book_id) values (3), (20);
 select tests.ok((select count(*) from public.interests) = 2, 'Lena sees her own Interested books');
 call tests.sign_in(:'JONAS');
-select tests.ok((select array_agg(book_id) from public.interests where member_id = :'LENA') = array[3::bigint],
-  'a librarian sees interest only in titles on their own shelf');
+select tests.ok((select count(*) from public.interests where member_id = :'LENA') = 0,
+  'since 22, a librarian no longer sees who''s interested, even in titles on their own shelf');
 call tests.sign_in(:'TOM');
 select tests.ok((select count(*) from public.interests where member_id = :'LENA') = 0,
   'other borrowers see none of it');

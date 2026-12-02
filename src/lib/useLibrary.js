@@ -7,7 +7,8 @@ import {
   loadBooks,
   loadLibraries,
   loadMyCard,
-  loadMyInterests,
+  loadMyReading,
+  loadReadingGoals,
   loadPeople,
   loadRestricted,
   loadThreads,
@@ -17,14 +18,16 @@ import {
 const NO_APPROVALS = { requests: [], passRequests: [], restricted: [], passQuestions: [] }
 
 // Everything the pages need, loaded once and refreshed after each action
-// (reserving, cancelling, approving, marking as interested).
+// (reserving, cancelling, approving, changing your reading list).
 export function useLibrary(member) {
   const [books, setBooks] = useState(null)
   const [libraries, setLibraries] = useState([])
   const [availability, setAvailability] = useState(new Map())
   const [restricted, setRestricted] = useState(new Map())
   const [myCard, setMyCard] = useState({ reservations: [], loans: [], declined: [] })
-  const [interests, setInterests] = useState(new Set())
+  // Your private reading list (book id -> entry) and goals (year -> books).
+  const [reading, setReading] = useState(new Map())
+  const [goals, setGoals] = useState(new Map())
   const [approvals, setApprovals] = useState(NO_APPROVALS)
   const [people, setPeople] = useState(new Map())
   const [threads, setThreads] = useState([])
@@ -33,23 +36,26 @@ export function useLibrary(member) {
   const refresh = useCallback(async () => {
     try {
       // For someone without a shelf, the librarian lists simply come back empty.
-      const [rows, libs, counts, restrictedTitles, card, mine, requests, names, conversations] = await Promise.all([
-        loadBooks(),
-        loadLibraries(),
-        loadAvailability(),
-        loadRestricted(),
-        loadMyCard(member.id),
-        loadMyInterests(member.id),
-        loadApprovalRequests(member.id),
-        loadPeople(),
-        loadThreads(),
-      ])
+      const [rows, libs, counts, restrictedTitles, card, myReading, myGoals, requests, names, conversations] =
+        await Promise.all([
+          loadBooks(),
+          loadLibraries(),
+          loadAvailability(),
+          loadRestricted(),
+          loadMyCard(member.id),
+          loadMyReading(),
+          loadReadingGoals(),
+          loadApprovalRequests(member.id),
+          loadPeople(),
+          loadThreads(),
+        ])
       setBooks(sortByFilingTitle(rows))
       setLibraries(libs)
       setAvailability(counts)
       setRestricted(restrictedTitles)
       setMyCard(card)
-      setInterests(mine)
+      setReading(myReading)
+      setGoals(myGoals)
       setApprovals(requests)
       setPeople(names)
       setThreads(conversations)
@@ -101,7 +107,8 @@ export function useLibrary(member) {
     ownersByBook,
     restricted,
     myCard,
-    interests,
+    reading,
+    goals,
     approvals,
     people,
     threads,

@@ -108,7 +108,24 @@ export default function PrivacyNotice({ contact, linkTo }) {
               <td>Art. 6(1)(f): helping people who met through books to borrow from each other</td>
             </tr>
             <tr>
-              <td>Interested list, reviews and replies</td>
+              <td>Your reading list (Want to read, Reading, Read, Didn't finish, with the dates) and reading goals</td>
+              <td>
+                Your reading tracker, on the Reading page. Only you see it. Picking up a book you borrow here puts it
+                in Reading, and when you give it back the app asks whether you finished it. Kept until you take a
+                book off your list, or delete your account.
+              </td>
+              <td>Art. 6(1)(b)</td>
+            </tr>
+            <tr>
+              <td>A book on your Want to read list, if you hold that librarian's library pass</td>
+              <td>
+                For a title on their shelf, a librarian sees how many of their pass holders want to read it: a number,
+                never names. If only a few people hold their pass, the number can hint at who.
+              </td>
+              <td>Art. 6(1)(f): letting librarians see which of their books are wanted</td>
+            </tr>
+            <tr>
+              <td>Reviews and replies</td>
               <td>Features you choose to use</td>
               <td>Art. 6(1)(b)</td>
             </tr>
@@ -146,7 +163,8 @@ export default function PrivacyNotice({ contact, linkTo }) {
           <strong>Librarians you ask to borrow from, or ask for a library pass,</strong> see your name, your note, who
           invited you, when you joined, which librarians have given you a library pass, how many loans you've had,
           how many came back late, and how often you've borrowed from them. They also see your reservations and loans
-          of their books, and your Interested marks on titles they own.
+          of their books. If you hold their library pass, a title of theirs on your Want to read list counts towards
+          the number of pass holders who want it, which is all they see: never your name.
         </li>
         <li>
           <strong>A librarian's pass holders</strong>, and anyone with an approved request or a book out from that
@@ -154,6 +172,11 @@ export default function PrivacyNotice({ contact, linkTo }) {
         </li>
         <li>
           <strong>Loan messages</strong> are seen only by the borrower and the librarian of that loan (see below).
+        </li>
+        <li>
+          <strong>Your reading list and goals</strong> are seen only by you. Nobody else can open them in the app,
+          not even Asad. A book you add that isn't on any shelf here is visible only to members with it on their own
+          list, and the app doesn't record who added it.
         </li>
         <li>
           <strong>Book club meet-ups:</strong> other members see how many are coming, never who. Asad sees who, and
@@ -166,7 +189,8 @@ export default function PrivacyNotice({ contact, linkTo }) {
         <li>
           <strong>Asad, as administrator,</strong> can see all data, including email addresses, to run and fix the
           app. He doesn't share it with anyone. He reads loan messages only if one of the two people in a
-          conversation asks him to help with a problem.
+          conversation asks him to help with a problem, and doesn't look at reading lists, which he could only see
+          by opening the database itself.
         </li>
       </ul>
       <p>Nothing is sold, and there's no advertising, analytics or tracking.</p>
@@ -188,7 +212,8 @@ export default function PrivacyNotice({ contact, linkTo }) {
         address for your device, which the app stores so it can send you notifications. They travel through your
         browser maker's push service: Google (Chrome, Android), Apple (iPhone, Safari) or Mozilla (Firefox), encrypted
         so that only your device can read them. A notification only says something like "New message about The Kite
-        Runner", never the message itself. Legal basis: your consent, Art. 6(1)(a). You can turn notifications off at
+        Runner", never the message itself. You also get one when a book on your Want to read list lands on a shelf
+        you can borrow from (once per book). Legal basis: your consent, Art. 6(1)(a). You can turn notifications off at
         any time; the device address is then deleted, as it is when you delete your account.
       </p>
 
@@ -233,7 +258,7 @@ export default function PrivacyNotice({ contact, linkTo }) {
       <p>
         As long as your account exists, except loan messages and book club meet-ups, which are deleted as explained
         above. You can delete your account on your {linkTo('account', 'Account page')} once you have no books out.
-        Deleting it removes your sign-in, name, city, notes, Interested list, invitations, library passes, the
+        Deleting it removes your sign-in, name, city, notes, reading list and goals, invitations, library passes, the
         meet-ups you've counted yourself in for and the ones you came to.
         Records of past loans stay, and so do your reviews and replies, shown under "Former member" instead of your
         name. That keeps librarians' records of their books correct and book discussions whole. To take your reviews
