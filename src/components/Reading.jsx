@@ -4,10 +4,12 @@ import { localDate } from '../lib/desk'
 import { addToReading, answerFinishQuestion, setReading, setReadingGoal } from '../lib/library'
 import { findAwards, findInCatalogue, isbnFrom, searchOpenLibrary } from '../lib/openLibrary'
 import {
+  defaultStatsYear,
   goalProgress,
   groupReading,
   MONTHS,
   needsDate,
+  nextGoalOpen,
   READING_STATUSES,
   readingStats,
   shelfLine,
@@ -43,6 +45,12 @@ function ReadingList({ library, message, onOpenBook }) {
   const entries = useMemo(() => [...library.reading.values()], [library.reading])
   const groups = useMemo(() => groupReading(entries, year), [entries, year])
   const stats = useMemo(() => readingStats(entries, library.booksById, year), [entries, library.booksById, year])
+  const lastYearStats = useMemo(
+    () => readingStats(entries, library.booksById, year - 1),
+    [entries, library.booksById, year],
+  )
+  const [statsChoice, setStatsChoice] = useState(null)
+  const statsYear = statsChoice ?? defaultStatsYear(year, stats.total, lastYearStats.total)
   const goal = library.goals.get(year) ?? null
   const [showAllWant, setShowAllWant] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -87,6 +95,9 @@ function ReadingList({ library, message, onOpenBook }) {
       </p>
 
       <Goal year={year} goal={goal} done={stats.total} onSaved={library.refresh} />
+      {nextGoalOpen() && (
+        <Goal year={year + 1} goal={library.goals.get(year + 1) ?? null} ahead onSaved={library.refresh} />
+      )}
 
       {groups.questions.map((entry) => {
         const book = library.booksById.get(entry.book_id)
@@ -161,7 +172,10 @@ function ReadingList({ library, message, onOpenBook }) {
         </details>
       )}
 
-      {stats.total > 0 && <YearInBooks year={year} stats={stats} goal={goal} />}
+      {(stats.total > 0 || lastYearStats.total > 0) && (
+        <YearInBooks year={statsYear} years={[year, year - 1]} onYear={setStatsChoice}
+          stats={statsYear === year ? stats : lastYearStats} goal={library.goals.get(statsYear) ?? null} />
+      )}
     </div>
   )
 }
@@ -188,7 +202,7 @@ function ReadingRow({ book, onOpen, children }) {
 }
 
 // This year's goal, with progress; or a way to set one.
-function Goal({ year, goal, done, onSaved }) {
+function Goal({ year, goal, done = 0, ahead = false, onSaved }) {
   const [editing, setEditing] = useState(false)
   const [value, setValue] = useState(goal ? String(goal) : '')
   const [busy, setBusy] = useState(false)
@@ -210,7 +224,7 @@ function Goal({ year, goal, done, onSaved }) {
 
   if (editing) {
     return (
-      <form className="reading-goal" onSubmit={(e) => {
+      <form className={`reading-goal${ahead ? ' reading-goal-ahead' : ''}`} onSubmit={(e) => {
         e.preventDefault()
         const books = Number(value)
         if (!Number.isInteger(books) || books < 1 || books > 500) {
@@ -237,10 +251,22 @@ function Goal({ year, goal, done, onSaved }) {
 
   if (!goal) {
     return (
-      <p className="reading-goal reading-goal-none">
+      <p className={`reading-goal reading-goal-none${ahead ? ' reading-goal-ahead' : ''}`}>
         <button type="button" className="link-button" onClick={() => setEditing(true)}>
           Set a reading goal for {year}
         </button>
+      </p>
+    )
+  }
+
+  if (ahead) {
+    return (
+      <p className="reading-goal reading-goal-none reading-goal-ahead">
+        Your {year} goal: {goal} {goal === 1 ? 'book' : 'books'}.{' '}
+        <button type="button" className="link-button" onClick={() => {
+          setValue(String(goal))
+          setEditing(true)
+        }}>Change</button>
       </p>
     )
   }
@@ -265,14 +291,33 @@ function Goal({ year, goal, done, onSaved }) {
   )
 }
 
-// "Your 2026 in books": per month, by genre, and where the books came from.
-function YearInBooks({ year, stats, goal }) {
+// "Your 2026 in books": per month, by genre, and where the books came from,
+// for this year or last year (Asad, 2 Dec).
+function YearInBooks({ year, years, onYear, stats, goal }) {
+  return (
+    <section className="shelf reading-stats" aria-labelledby="year-title">
+      <h2 id="year-title" className="shelf-title">Your {year} in books</h2>
+      <div className="year-switch" role="group" aria-label="Year">
+        {years.map((y) => (
+          <button key={y} type="button" className="year-switch-button" aria-pressed={y === year}
+            onClick={() => onYear(y)}>{y}</button>
+        ))}
+      </div>
+      {stats.total === 0 ? (
+        <p>No books finished in {year}, or none with a date.</p>
+      ) : (
+        <YearNumbers stats={stats} goal={goal} />
+      )}
+    </section>
+  )
+}
+
+function YearNumbers({ stats, goal }) {
   const most = Math.max(...stats.perMonth, 1)
   const topGenre = stats.byGenre[0]?.count ?? 1
   const { borrowed, own, elsewhere } = stats.sources
   return (
-    <section className="shelf reading-stats" aria-labelledby="year-title">
-      <h2 id="year-title" className="shelf-title">Your {year} in books</h2>
+    <>
       <p>
         {stats.total} {stats.total === 1 ? 'book' : 'books'} read{goal ? `, of your goal of ${goal}` : ''}.
       </p>
@@ -309,7 +354,7 @@ function YearInBooks({ year, stats, goal }) {
         <li><strong>{own}</strong> from your own shelf</li>
         <li><strong>{elsewhere}</strong> from elsewhere</li>
       </ul>
-    </section>
+    </>
   )
 }
 

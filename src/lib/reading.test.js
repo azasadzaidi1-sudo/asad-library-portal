@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { goalProgress, groupReading, needsDate, readingStats, shelfLine, statusLabel } from './reading'
+import {
+  defaultStatsYear,
+  goalProgress,
+  groupReading,
+  needsDate,
+  nextGoalOpen,
+  readingStats,
+  shelfLine,
+  statusLabel,
+} from './reading'
 
 const entry = (book_id, status, more = {}) => ({ book_id, status, ...more })
 
@@ -98,5 +107,26 @@ describe('shelfLine', () => {
   it('knows your own shelf, and no shelf at all', () => {
     expect(shelfLine([{ owner_id: 'me' }], 'me', name)).toBe('On your own shelf')
     expect(shelfLine([], 'me', name)).toBe('Not on a shelf here yet')
+  })
+})
+
+describe('defaultStatsYear', () => {
+  it('opens on this year once a book is finished', () => {
+    expect(defaultStatsYear(2027, 1, 30)).toBe(2027)
+  })
+  it('opens on last year until then', () => {
+    expect(defaultStatsYear(2027, 0, 30)).toBe(2026)
+  })
+  it('stays on this year when neither has books', () => {
+    expect(defaultStatsYear(2027, 0, 0)).toBe(2027)
+  })
+})
+
+describe('nextGoalOpen', () => {
+  it('is open in December only', () => {
+    expect(nextGoalOpen(new Date(2026, 11, 1))).toBe(true)
+    expect(nextGoalOpen(new Date(2026, 11, 31, 23, 59))).toBe(true)
+    expect(nextGoalOpen(new Date(2026, 10, 30, 23, 59))).toBe(false)
+    expect(nextGoalOpen(new Date(2027, 0, 1))).toBe(false)
   })
 })

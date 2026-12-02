@@ -480,6 +480,8 @@ The merges apply on every shelf, so a book a friend filed under an old name move
 - **Borrowing links in:** picking up a book puts it in Reading, and after it's returned the Reading page asks "Did you finish it?" (Yes / No, I stopped / Still reading it).
 - **One notification when a wanted book lands on a shelf** you can borrow from: where the tracker and the network meet.
 - **Stats:** books per month, by genre, and where they came from (borrowed here, your own shelf, elsewhere). The last shows the library's value in the member's own reading.
+- **This year and last year** (Asad, the day it went live): a switch on "Your year in books" shows this year's numbers or last year's, so a member can still look back at their year in January. Until the first book of the new year is finished, it opens on last year.
+- **Next year's goal from December** (same day): from 1 December, "Set a reading goal for 2027" sits under this year's goal; on 1 January it becomes the goal at the top.
 - **Finding books** reuses Add book's search and barcode scan; a book not in the library yet needs a genre from the list.
 - **Moving over:** everyone's Interested marks became Want to read. Asad's Reading and Read carried over; every other book on his shelf (Unread and Next up) went on his Want to read list.
 

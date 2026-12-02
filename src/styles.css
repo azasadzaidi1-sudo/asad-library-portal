@@ -2281,6 +2281,43 @@ a.button {
   cursor: pointer;
 }
 
+/* Next year's goal, offered in December: a line under this year's goal. */
+.reading-goal-ahead {
+  margin-top: 0.6rem;
+}
+
+form.reading-goal-ahead {
+  margin-top: 1rem;
+}
+
+/* "Your year in books": this year or last year. */
+.year-switch {
+  display: inline-flex;
+  margin: 0.25rem 0 0.9rem;
+  border: 1px solid var(--green);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.year-switch-button {
+  min-height: 2.5rem;
+  padding: 0.4rem 1.1rem;
+  border: 0;
+  background: transparent;
+  color: var(--green);
+  font: 700 1rem/1 var(--text);
+  cursor: pointer;
+}
+
+.year-switch-button + .year-switch-button {
+  border-left: 1px solid var(--green);
+}
+
+.year-switch-button[aria-pressed='true'] {
+  background: var(--green);
+  color: var(--card);
+}
+
 .reading-stats .panel-heading {
   margin-top: 1.25rem;
 }
