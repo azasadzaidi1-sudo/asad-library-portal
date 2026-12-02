@@ -70,6 +70,17 @@ export function readingStats(entries, booksById, year) {
   return { total: read.length, perMonth, byGenre, sources }
 }
 
+// Which year "Your year in books" opens on: this year, unless nothing is
+// finished yet this year and last year has books (early January).
+export function defaultStatsYear(year, thisYearTotal, lastYearTotal) {
+  return thisYearTotal === 0 && lastYearTotal > 0 ? year - 1 : year
+}
+
+// Next year's goal can be set from 1 December (Asad, 2 Dec).
+export function nextGoalOpen(date = new Date()) {
+  return date.getMonth() === 11
+}
+
 // Progress towards a goal, as a whole percentage (at most 100).
 export function goalProgress(done, goal) {
   if (!goal) return 0

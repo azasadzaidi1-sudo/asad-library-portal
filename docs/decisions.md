@@ -473,13 +473,15 @@ The merges apply on every shelf, so a book a friend filed under an old name move
 **Decision (Asad's choices).**
 - **The app stays invite-only.** Going public would bring too much admin and bureaucracy. The tracker isn't for strangers who only want a tracker; it's a reason for invited people to join and keep coming back.
 - **An added utility inside "a network of personal libraries"**, like the book club, not a separate app. Its edge over Goodreads or StoryGraph is the link to real shelves.
-- **A new Reading page** in the menu: Reading, Want to read, Read this year, Didn't finish, and earlier reads, with a goal for the year and "Your year in books".
+- **A new Reading page** in the menu: Reading, Read this year, Want to read, Didn't finish, earlier reads, and "Your year in books" at the bottom, with a goal for the year at the top. (Asad's order, set the day it went live.)
 - **Four statuses:** Want to read, Reading, Read, and Didn't finish (so a book you gave up on doesn't sit in Reading forever). Read and Didn't finish carry the date.
 - **Private.** Each member's list and goals are visible only to them. "Interested" becomes Want to read, and its section leaves Borrowing lists.
 - **Librarians see a number, never names:** for a title on their shelf, how many of their own library pass holders want to read it.
 - **Borrowing links in:** picking up a book puts it in Reading, and after it's returned the Reading page asks "Did you finish it?" (Yes / No, I stopped / Still reading it).
 - **One notification when a wanted book lands on a shelf** you can borrow from: where the tracker and the network meet.
 - **Stats:** books per month, by genre, and where they came from (borrowed here, your own shelf, elsewhere). The last shows the library's value in the member's own reading.
+- **This year and last year** (Asad, the day it went live): a switch on "Your year in books" shows this year's numbers or last year's, so a member can still look back at their year in January. Until the first book of the new year is finished, it opens on last year.
+- **Next year's goal from December** (same day): from 1 December, "Set a reading goal for 2027" sits under this year's goal; on 1 January it becomes the goal at the top.
 - **Finding books** reuses Add book's search and barcode scan; a book not in the library yet needs a genre from the list.
 - **Moving over:** everyone's Interested marks became Want to read. Asad's Reading and Read carried over; every other book on his shelf (Unread and Next up) went on his Want to read list.
 
