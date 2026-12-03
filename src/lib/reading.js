@@ -76,6 +76,20 @@ export function defaultStatsYear(year, thisYearTotal, lastYearTotal) {
   return thisYearTotal === 0 && lastYearTotal > 0 ? year - 1 : year
 }
 
+// The "Per month" chart puts last year and this year side by side, older on
+// the left (Asad, 3 Dec). A year with no finished books is left out, so a
+// new member doesn't see a row of empty bars, and in January the chart
+// shows only last year until the first book of the new year is finished.
+// Both years share one scale, so the bars compare fairly.
+export function monthComparison(year, thisYearPerMonth, lastYearPerMonth) {
+  const years = [
+    { year: year - 1, perMonth: lastYearPerMonth, last: true },
+    { year, perMonth: thisYearPerMonth, last: false },
+  ].filter((y) => y.perMonth.some((n) => n > 0))
+  const most = Math.max(1, ...years.flatMap((y) => y.perMonth))
+  return { years, most }
+}
+
 // Next year's goal can be set from 1 December (Asad, 2 Dec).
 export function nextGoalOpen(date = new Date()) {
   return date.getMonth() === 11

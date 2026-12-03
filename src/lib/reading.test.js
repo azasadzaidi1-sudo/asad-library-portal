@@ -3,6 +3,7 @@ import {
   defaultStatsYear,
   goalProgress,
   groupReading,
+  monthComparison,
   needsDate,
   nextGoalOpen,
   readingStats,
@@ -119,6 +120,35 @@ describe('defaultStatsYear', () => {
   })
   it('stays on this year when neither has books', () => {
     expect(defaultStatsYear(2027, 0, 0)).toBe(2027)
+  })
+})
+
+describe('monthComparison', () => {
+  const months = (...filled) => {
+    const perMonth = Array(12).fill(0)
+    for (const [month, n] of filled) perMonth[month] = n
+    return perMonth
+  }
+
+  it('shows last year on the left and this year on the right', () => {
+    const { years } = monthComparison(2026, months([0, 2]), months([5, 1]))
+    expect(years.map((y) => y.year)).toEqual([2025, 2026])
+    expect(years.map((y) => y.last)).toEqual([true, false])
+  })
+  it('scales both years to the busiest month of either', () => {
+    expect(monthComparison(2026, months([0, 2]), months([5, 4])).most).toBe(4)
+    expect(monthComparison(2026, months([0, 7]), months([5, 4])).most).toBe(7)
+  })
+  it('leaves out last year when it has no books', () => {
+    const { years } = monthComparison(2026, months([0, 2]), months())
+    expect(years.map((y) => y.year)).toEqual([2026])
+  })
+  it('shows only last year in January, before a book is finished', () => {
+    const { years } = monthComparison(2027, months(), months([3, 1]))
+    expect(years.map((y) => y.year)).toEqual([2026])
+  })
+  it('never divides by zero', () => {
+    expect(monthComparison(2026, months(), months())).toEqual({ years: [], most: 1 })
   })
 })
 
