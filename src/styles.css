@@ -13,7 +13,8 @@
   --brass-ink: #6e5524;  /* brass dark enough to read */
   --rule: #d9cba9;
   --rule-strong: #c2b087;
-  --oxblood: #7a1f2b;    /* the Restricted Section stamp */
+  --tan: #a98d55;        /* faded card stock: last year's reading bars */
+  --oxblood: #7a1f2b;   /* the Restricted Section stamp */
   --amber: #8f5c0c;
 
   --display: 'IM Fell English', 'Iowan Old Style', Georgia, serif;
@@ -2290,36 +2291,35 @@ form.reading-goal-ahead {
   margin-top: 1rem;
 }
 
-/* "Your year in books": this year or last year. */
-.year-switch {
-  display: inline-flex;
-  margin: 0.25rem 0 0.9rem;
-  border: 1px solid var(--green);
-  border-radius: 4px;
-  overflow: hidden;
-}
-
-.year-switch-button {
-  min-height: 2.5rem;
-  padding: 0.4rem 1.1rem;
-  border: 0;
-  background: transparent;
-  color: var(--green);
-  font: 700 1rem/1 var(--text);
-  cursor: pointer;
-}
-
-.year-switch-button + .year-switch-button {
-  border-left: 1px solid var(--green);
-}
-
-.year-switch-button[aria-pressed='true'] {
-  background: var(--green);
-  color: var(--card);
-}
-
+/* "Your year in books". */
 .reading-stats .panel-heading {
   margin-top: 1.25rem;
+}
+
+/* Per month: last year and this year side by side, one shared scale. */
+.month-key {
+  display: flex;
+  gap: 1rem;
+  margin: 0.25rem 0 0;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+.month-key > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.month-swatch {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 2px;
+  background: var(--green-lit);
+}
+
+.month-swatch.month-last {
+  background: var(--tan);
 }
 
 .month-bars {
@@ -2332,20 +2332,44 @@ form.reading-goal-ahead {
   list-style: none;
 }
 
+.month-bars-paired {
+  gap: 0.4rem;
+}
+
 .month-bars li {
   display: flex;
   flex-direction: column;
   align-items: center;
 }
 
+.month-pair {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 2px;
+  width: 100%;
+}
+
+.month-column {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  max-width: 1.6rem;
+}
+
 .month-bar {
   width: 100%;
-  max-width: 1.6rem;
   border-radius: 2px 2px 0 0;
   background: var(--green-lit);
 }
 
-.month-bar-empty {
+.month-bar.month-last {
+  background: var(--tan);
+}
+
+.month-bar.month-bar-empty {
   background: var(--rule-strong);
 }
 
@@ -2357,6 +2381,12 @@ form.reading-goal-ahead {
 
 .month-count {
   min-height: 1.1em;
+}
+
+/* Two bars a month leave each one about a digit wide on a phone. */
+.month-bars-paired .month-count {
+  font-size: 0.6875rem;
+  line-height: 1.2;
 }
 
 .month-label {

@@ -7,6 +7,7 @@ import {
   defaultStatsYear,
   goalProgress,
   groupReading,
+  monthComparison,
   MONTHS,
   needsDate,
   nextGoalOpen,
@@ -49,8 +50,11 @@ function ReadingList({ library, message, onOpenBook }) {
     () => readingStats(entries, library.booksById, year - 1),
     [entries, library.booksById, year],
   )
-  const [statsChoice, setStatsChoice] = useState(null)
-  const statsYear = statsChoice ?? defaultStatsYear(year, stats.total, lastYearStats.total)
+  const statsYear = defaultStatsYear(year, stats.total, lastYearStats.total)
+  const months = useMemo(
+    () => monthComparison(year, stats.perMonth, lastYearStats.perMonth),
+    [year, stats.perMonth, lastYearStats.perMonth],
+  )
   const goal = library.goals.get(year) ?? null
   const [showAllWant, setShowAllWant] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -173,7 +177,7 @@ function ReadingList({ library, message, onOpenBook }) {
       )}
 
       {(stats.total > 0 || lastYearStats.total > 0) && (
-        <YearInBooks year={statsYear} years={[year, year - 1]} onYear={setStatsChoice}
+        <YearInBooks year={statsYear} months={months}
           stats={statsYear === year ? stats : lastYearStats} goal={library.goals.get(statsYear) ?? null} />
       )}
     </div>
@@ -291,29 +295,20 @@ function Goal({ year, goal, done = 0, ahead = false, onSaved }) {
   )
 }
 
-// "Your 2026 in books": per month, by genre, and where the books came from,
-// for this year or last year (Asad, 2 Dec).
-function YearInBooks({ year, years, onYear, stats, goal }) {
+// "Your 2026 in books": the total, by genre and where the books came from are
+// for this year (last year in January, until the first book of the new year
+// is finished); the month chart puts last year and this year side by side,
+// with no switch between them (Asad, 3 Dec).
+function YearInBooks({ year, months, stats, goal }) {
   return (
     <section className="shelf reading-stats" aria-labelledby="year-title">
       <h2 id="year-title" className="shelf-title">Your {year} in books</h2>
-      <div className="year-switch" role="group" aria-label="Year">
-        {years.map((y) => (
-          <button key={y} type="button" className="year-switch-button" aria-pressed={y === year}
-            onClick={() => onYear(y)}>{y}</button>
-        ))}
-      </div>
-      {stats.total === 0 ? (
-        <p>No books finished in {year}, or none with a date.</p>
-      ) : (
-        <YearNumbers stats={stats} goal={goal} />
-      )}
+      <YearNumbers stats={stats} goal={goal} months={months} />
     </section>
   )
 }
 
-function YearNumbers({ stats, goal }) {
-  const most = Math.max(...stats.perMonth, 1)
+function YearNumbers({ stats, goal, months }) {
   const topGenre = stats.byGenre[0]?.count ?? 1
   const { borrowed, own, elsewhere } = stats.sources
   return (
@@ -323,17 +318,7 @@ function YearNumbers({ stats, goal }) {
       </p>
 
       <h3 className="panel-heading">Per month</h3>
-      <ol className="month-bars">
-        {stats.perMonth.map((n, i) => (
-          <li key={MONTHS[i]}>
-            <span className="month-count" aria-hidden="true">{n > 0 ? n : ''}</span>
-            <span className={`month-bar${n === 0 ? ' month-bar-empty' : ''}`} aria-hidden="true"
-              style={{ height: `${n === 0 ? 0.15 : Math.max((n / most) * 5, 0.4)}rem` }} />
-            <span className="month-label" aria-hidden="true">{MONTHS[i][0]}</span>
-            <span className="visually-hidden">{MONTHS[i]}: {n}</span>
-          </li>
-        ))}
-      </ol>
+      <MonthBars months={months} />
 
       <h3 className="panel-heading">By genre</h3>
       <ul className="genre-bars">
@@ -354,6 +339,52 @@ function YearNumbers({ stats, goal }) {
         <li><strong>{own}</strong> from your own shelf</li>
         <li><strong>{elsewhere}</strong> from elsewhere</li>
       </ul>
+    </>
+  )
+}
+
+// Per month: last year (faded tan) and this year (green) side by side, with
+// the count above each bar (Asad, 3 Dec). With only one year to show, there's
+// nothing to tell apart: no key, and the bars stay green like the rest of
+// the section (in January that one year is last year).
+function MonthBars({ months }) {
+  const { years, most } = months
+  const paired = years.length > 1
+  const height = (n) => `${n === 0 ? 0.15 : Math.max((n / most) * 5, 0.4)}rem`
+  return (
+    <>
+      {paired && (
+        <p className="month-key" aria-hidden="true">
+          {years.map((y) => (
+            <span key={y.year}>
+              <span className={`month-swatch${y.last ? ' month-last' : ''}`} />
+              {y.year}
+            </span>
+          ))}
+        </p>
+      )}
+      <ol className={`month-bars${paired ? ' month-bars-paired' : ''}`}>
+        {MONTHS.map((month, i) => (
+          <li key={month}>
+            <span className="month-pair" aria-hidden="true">
+              {years.map((y) => {
+                const n = y.perMonth[i]
+                return (
+                  <span key={y.year} className="month-column">
+                    <span className="month-count">{n > 0 ? n : ''}</span>
+                    <span className={`month-bar${paired && y.last ? ' month-last' : ''}${n === 0 ? ' month-bar-empty' : ''}`}
+                      style={{ height: height(n) }} />
+                  </span>
+                )
+              })}
+            </span>
+            <span className="month-label" aria-hidden="true">{month[0]}</span>
+            <span className="visually-hidden">
+              {month}: {years.map((y) => `${y.perMonth[i]} in ${y.year}`).join(', ')}
+            </span>
+          </li>
+        ))}
+      </ol>
     </>
   )
 }
